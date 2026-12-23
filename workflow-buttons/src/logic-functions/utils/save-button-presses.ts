@@ -1,20 +1,7 @@
+import { findWorkflowButton } from 'src/logic-functions/utils/find-workflow-button';
 import { requestGraphqlAsApplication } from 'src/logic-functions/utils/request-graphql';
 import { type PressWorkflowButtonRequest } from 'src/logic-functions/utils/parse-press-workflow-button-body';
 import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-answer';
-
-const findWorkflowButton = async (workflowButtonId: string) => {
-  const { workflowButtons } = await requestGraphqlAsApplication<{
-    workflowButtons: { edges: { node: { id: string; name: string | null } }[] };
-  }>({
-    endpoint: 'graphql',
-    query: `query ($workflowButtonId: UUID!) {
-      workflowButtons(filter: { id: { eq: $workflowButtonId } }) { edges { node { id name } } }
-    }`,
-    variables: { workflowButtonId },
-  });
-
-  return workflowButtons.edges[0]?.node;
-};
 
 // Saves one Button press per record with the answer the presser got.
 // Written as the app: nobody else may create Button presses.

@@ -6,12 +6,15 @@ import {
   type RoutePayload,
 } from 'twenty-sdk/logic-function';
 
+import { MAX_RECORDS_PER_PRESS } from 'src/constants/max-records-per-press';
 import {
   PRESS_WORKFLOW_BUTTON_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
+import { callerCanReadEveryRecord } from 'src/logic-functions/utils/caller-can-read-every-record';
 import { callerHoldsUseWorkflowButtons } from 'src/logic-functions/utils/caller-holds-use-workflow-buttons';
 import { fetchConnectedWorkflowButtonIds } from 'src/logic-functions/utils/connected-workflow-buttons';
+import { findWorkflowButton } from 'src/logic-functions/utils/find-workflow-button';
 import {
   parsePressWorkflowButtonBody,
   type PressWorkflowButtonRequest,
@@ -30,10 +33,27 @@ const decidePress = async (
     return { outcome: 'REFUSED', reason: 'NO_PERMISSION' };
   }
 
+  if (request.recordIds.length > MAX_RECORDS_PER_PRESS) {
+    return { outcome: 'REFUSED', reason: 'OVER_CAP' };
+  }
+
   if (
     !(await fetchConnectedWorkflowButtonIds()).has(request.workflowButtonId)
   ) {
     return { outcome: 'REFUSED', reason: 'NOT_CONNECTED' };
+  }
+
+  const workflowButton = await findWorkflowButton(request.workflowButtonId);
+
+  // Without the button we cannot tell which object the records belong to
+  if (
+    workflowButton === undefined ||
+    !(await callerCanReadEveryRecord({
+      targetObject: workflowButton.targetObject,
+      recordIds: request.recordIds,
+    }))
+  ) {
+    return { outcome: 'REFUSED', reason: 'UNREADABLE_RECORD' };
   }
 
   return { outcome: 'STARTED' };
