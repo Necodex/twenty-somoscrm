@@ -11,12 +11,6 @@
       "command": "npx",
       "args": ["@playwright/mcp@latest", "--no-sandbox", "--headless"],
       "env": {}
-    },
-    "context7": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp"],
-      "env": {}
     }
   }
 }
