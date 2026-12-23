@@ -91,10 +91,11 @@ const RunWorkflow = () => {
   const objectMetadata = useSelectedObjectMetadata();
   const objectNameSingular = objectMetadata?.nameSingular;
   const recordIds = useSelectedRecordIds();
+  const isSingleRecord = recordIds.length === 1;
   const recordLabel = useRecordLabel(
     objectMetadata?.namePlural,
     objectNameSingular,
-    recordIds[0],
+    isSingleRecord ? recordIds[0] : undefined,
   );
   const [listState, setListState] = useState<ListState>({ status: 'loading' });
   const [pressState, setPressState] = useState<PressState>({ step: 'list' });
@@ -158,14 +159,19 @@ const RunWorkflow = () => {
   ) => (
     <>
       <Text>
-        {recordLabel === undefined || recordLabel === ''
-          ? t('Run {buttonName} on this record?', {
+        {!isSingleRecord
+          ? t('Run {buttonName} on {recordCount} records?', {
               buttonName: workflowButton.name,
+              recordCount: recordIds.length,
             })
-          : t('Run {buttonName} on {recordLabel}?', {
-              buttonName: workflowButton.name,
-              recordLabel,
-            })}
+          : recordLabel === undefined || recordLabel === ''
+            ? t('Run {buttonName} on this record?', {
+                buttonName: workflowButton.name,
+              })
+            : t('Run {buttonName} on {recordLabel}?', {
+                buttonName: workflowButton.name,
+                recordLabel,
+              })}
       </Text>
       <Text size="sm" color="secondary">
         {t(
@@ -195,7 +201,12 @@ const RunWorkflow = () => {
     <>
       {answer.outcome === 'STARTED' ? (
         <Text role="status" weight="medium">
-          {t('{buttonName} started', { buttonName: workflowButton.name })}
+          {isSingleRecord
+            ? t('{buttonName} started', { buttonName: workflowButton.name })
+            : t('{buttonName} started on {recordCount} records', {
+                buttonName: workflowButton.name,
+                recordCount: recordIds.length,
+              })}
         </Text>
       ) : (
         <Text role="alert">
@@ -244,14 +255,20 @@ const RunWorkflow = () => {
 
     if (answer.answer === 'NONE') {
       return (
-        <Text role="status">{t('No workflow buttons for this record.')}</Text>
+        <Text role="status">
+          {isSingleRecord
+            ? t('No workflow buttons for this record.')
+            : t('No workflow buttons for these records.')}
+        </Text>
       );
     }
 
     return (
       <>
         <Text size="sm" color="secondary">
-          {t('Available on this record')}
+          {isSingleRecord
+            ? t('Available on this record')
+            : t('Available on these records')}
         </Text>
         <div role="list" style={{ display: 'flex', flexDirection: 'column' }}>
           {answer.workflowButtons.map((workflowButton) => (
