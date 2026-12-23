@@ -6,12 +6,16 @@ import {
   type RoutePayload,
 } from 'twenty-sdk/logic-function';
 
+import { MAX_RECORDS_PER_PRESS } from 'src/constants/max-records-per-press';
 import {
   PRESS_WORKFLOW_BUTTON_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 import { callerHoldsUseWorkflowButtons } from 'src/logic-functions/utils/caller-holds-use-workflow-buttons';
-import { parsePressWorkflowButtonBody } from 'src/logic-functions/utils/parse-press-workflow-button-body';
+import {
+  parsePressWorkflowButtonBody,
+  type PressWorkflowButtonRequest,
+} from 'src/logic-functions/utils/parse-press-workflow-button-body';
 import {
   buildNoPersonResponse,
   isCalledByPerson,
@@ -19,9 +23,15 @@ import {
 import { saveButtonPresses } from 'src/logic-functions/utils/save-button-presses';
 import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-answer';
 
-const decidePress = async (): Promise<PressWorkflowButtonAnswer> => {
+const decidePress = async (
+  request: PressWorkflowButtonRequest,
+): Promise<PressWorkflowButtonAnswer> => {
   if (!(await callerHoldsUseWorkflowButtons())) {
     return { outcome: 'REFUSED', reason: 'NO_PERMISSION' };
+  }
+
+  if (request.recordIds.length > MAX_RECORDS_PER_PRESS) {
+    return { outcome: 'REFUSED', reason: 'OVER_CAP' };
   }
 
   return { outcome: 'STARTED' };
@@ -47,7 +57,7 @@ const handler = async (
     );
   }
 
-  const answer = await decidePress();
+  const answer = await decidePress(request);
   const presserWorkspaceMemberId = context.workspaceMemberId;
 
   // Saved before any event is sent, so no run starts without its Button press

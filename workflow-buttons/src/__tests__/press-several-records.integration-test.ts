@@ -115,4 +115,46 @@ describe('Press a Workflow button on several records', () => {
     );
     expect(buttonPresses).toHaveLength(opportunityIds.length);
   });
+
+  it('refuses a press on more than 50 records before sending anything', async () => {
+    const overCapButtonId = await createWorkflowButton(
+      { name: uniqueTestName('Over cap'), targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+    const overCapWorkflowId = await createButtonWorkflow(
+      {
+        name: uniqueTestName('Over cap workflow'),
+        workflowButtonId: overCapButtonId,
+      },
+      cleanup,
+    );
+    const recordIds = [
+      ...opportunityIds,
+      ...Array.from({ length: 51 - opportunityIds.length }, () =>
+        crypto.randomUUID(),
+      ),
+    ];
+
+    const { body } = await pressWorkflowButton(overCapButtonId, recordIds);
+
+    expect(body).toEqual({ outcome: 'REFUSED', reason: 'OVER_CAP' });
+
+    const buttonPresses = await findButtonPresses({
+      workflowButtonId: overCapButtonId,
+    });
+
+    expect(
+      buttonPresses.map(({ outcome, refusalReason }) => ({
+        outcome,
+        refusalReason,
+      })),
+    ).toEqual(
+      Array(51).fill({ outcome: 'REFUSED', refusalReason: 'OVER_CAP' }),
+    );
+
+    // A later permitted press gives the refused one time to show up if it had been sent
+    await pressWorkflowButton(overCapButtonId, [opportunityIds[0]]);
+
+    expect(await waitForWorkflowRuns(overCapWorkflowId)).toHaveLength(1);
+  });
 });

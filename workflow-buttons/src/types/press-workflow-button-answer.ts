@@ -3,7 +3,7 @@ import { type ButtonPressRefusalReason } from 'src/constants/button-press-outcom
 // Widen as the press route learns new refusals; each needs a side panel message
 export type PressWorkflowButtonRefusalReason = Extract<
   ButtonPressRefusalReason,
-  'NO_PERMISSION'
+  'NO_PERMISSION' | 'OVER_CAP'
 >;
 
 export type PressWorkflowButtonAnswer =

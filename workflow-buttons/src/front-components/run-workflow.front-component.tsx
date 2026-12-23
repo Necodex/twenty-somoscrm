@@ -12,6 +12,7 @@ import { ListItem } from 'twenty-ui/primitives/navigation';
 import { Text } from 'twenty-ui/primitives/typography';
 import { useTheme } from 'twenty-ui/theme';
 
+import { MAX_RECORDS_PER_PRESS } from 'src/constants/max-records-per-press';
 import { RUN_WORKFLOW_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 import {
   type ListedWorkflowButton,
@@ -101,6 +102,10 @@ const RunWorkflow = () => {
   const refusalMessages: Record<PressWorkflowButtonRefusalReason, string> = {
     NO_PERMISSION: t(
       "You don't have access to workflow buttons. Ask an admin.",
+    ),
+    OVER_CAP: t(
+      'A workflow button runs on at most {maxRecords} records at a time. Select fewer records.',
+      { maxRecords: MAX_RECORDS_PER_PRESS },
     ),
   };
 
