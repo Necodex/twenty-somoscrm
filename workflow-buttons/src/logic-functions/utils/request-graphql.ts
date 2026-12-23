@@ -1,5 +1,18 @@
 type GraphqlError = { message: string; extensions?: { code?: string } };
 
+export class GraphqlRequestError extends Error {
+  readonly codes: string[];
+
+  constructor(errors: GraphqlError[]) {
+    super(
+      errors
+        .map((error) => `${error.extensions?.code ?? 'ERROR'}: ${error.message}`)
+        .join('; '),
+    );
+    this.codes = errors.map((error) => error.extensions?.code ?? 'ERROR');
+  }
+}
+
 type GraphqlRequest = {
   endpoint: 'graphql' | 'metadata';
   token: string | undefined;
@@ -27,11 +40,7 @@ export const requestGraphql = async <TData>({
   };
 
   if (body.errors !== undefined && body.errors.length > 0) {
-    throw new Error(
-      body.errors
-        .map((error) => `${error.extensions?.code ?? 'ERROR'}: ${error.message}`)
-        .join('; '),
-    );
+    throw new GraphqlRequestError(body.errors);
   }
 
   return body.data as TData;

@@ -107,6 +107,9 @@ const RunWorkflow = () => {
       'A workflow button runs on at most {maxRecords} records at a time. Select fewer records.',
       { maxRecords: MAX_RECORDS_PER_PRESS },
     ),
+    UNREADABLE_RECORD: t(
+      "You can't access every selected record, so nothing was run.",
+    ),
   };
 
   const loadWorkflowButtons = useCallback(async () => {
