@@ -3,7 +3,8 @@ export const BUTTON_PRESS_OUTCOMES = [
   { value: 'REFUSED', label: 'Refused', color: 'red' },
 ] as const;
 
-export type ButtonPressOutcome = (typeof BUTTON_PRESS_OUTCOMES)[number]['value'];
+export type ButtonPressOutcome =
+  (typeof BUTTON_PRESS_OUTCOMES)[number]['value'];
 
 export const BUTTON_PRESS_REFUSAL_REASONS = [
   { value: 'NO_PERMISSION', label: 'No permission', color: 'orange' },

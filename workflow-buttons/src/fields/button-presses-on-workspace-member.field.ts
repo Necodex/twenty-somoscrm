@@ -12,7 +12,8 @@ import {
 } from 'src/constants/universal-identifiers';
 
 export default defineField({
-  universalIdentifier: WORKSPACE_MEMBER_BUTTON_PRESSES_FIELD_UNIVERSAL_IDENTIFIER,
+  universalIdentifier:
+    WORKSPACE_MEMBER_BUTTON_PRESSES_FIELD_UNIVERSAL_IDENTIFIER,
   objectUniversalIdentifier:
     STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.workspaceMember.universalIdentifier,
   type: FieldType.RELATION,

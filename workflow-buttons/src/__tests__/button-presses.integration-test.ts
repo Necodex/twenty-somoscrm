@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getApiKey } from 'src/__tests__/utils/api-key';
-import { findButtonPresses } from 'src/__tests__/utils/button-presses';
+import {
+  destroyButtonPresses,
+  findButtonPresses,
+} from 'src/__tests__/utils/button-presses';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
 import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { createTestRecord } from 'src/__tests__/utils/records';
@@ -17,7 +20,10 @@ import {
   TEST_USERS,
 } from 'src/__tests__/utils/test-users';
 import { uniqueTestName } from 'src/__tests__/utils/unique-test-name';
-import { createWorkflowButton } from 'src/__tests__/utils/workflow-buttons';
+import {
+  createWorkflowButton,
+  destroyWorkflowButton,
+} from 'src/__tests__/utils/workflow-buttons';
 import { createButtonWorkflow } from 'src/__tests__/utils/workflows';
 import { USE_WORKFLOW_BUTTONS_PERMISSION_FLAG_KEY } from 'src/constants/use-workflow-buttons-permission-flag-key';
 
@@ -109,7 +115,9 @@ describe('Button presses', () => {
       opportunityId,
     );
 
-    const buttonPresses = await findButtonPresses(sendQuoteButtonId);
+    const buttonPresses = await findButtonPresses({
+      workflowButtonId: sendQuoteButtonId,
+    });
 
     expect(buttonPresses).toHaveLength(1);
     expect(buttonPresses[0]).toMatchObject({
@@ -132,7 +140,9 @@ describe('Button presses', () => {
       opportunityId,
     );
 
-    expect(await findButtonPresses(archiveButtonId)).toEqual([
+    expect(
+      await findButtonPresses({ workflowButtonId: archiveButtonId }),
+    ).toEqual([
       expect.objectContaining({
         workflowButtonId: archiveButtonId,
         recordId: opportunityId,
@@ -151,6 +161,31 @@ describe('Button presses', () => {
         query: '{ buttonPresses { totalCount } }',
       }),
     ).rejects.toThrow(/FORBIDDEN/);
+  });
+
+  it('keeps the presses of a destroyed Workflow button', async () => {
+    const retiredButtonName = uniqueTestName('Retired');
+    const retiredButtonId = await createWorkflowButton(
+      { name: retiredButtonName, targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+    const taskId = await createTestRecord(
+      { objectNameSingular: 'task', data: { title: uniqueTestName('Call') } },
+      cleanup,
+    );
+
+    cleanup.add(() => destroyButtonPresses({ recordId: taskId }));
+
+    await pressWorkflowButton(TEST_USERS.secondMember, retiredButtonId, taskId);
+    await destroyWorkflowButton(retiredButtonId);
+
+    expect(await findButtonPresses({ recordId: taskId })).toEqual([
+      expect.objectContaining({
+        name: retiredButtonName,
+        workflowButtonId: null,
+        outcome: 'REFUSED',
+      }),
+    ]);
   });
 
   describe.each([
@@ -195,14 +230,16 @@ describe('Button presses', () => {
         `mutation ($id: UUID!) { destroyButtonPress(id: $id) { id } }`,
       ],
     ])('cannot %s a Button press', async (_action, mutation) => {
-      const [buttonPress] = await findButtonPresses(sendQuoteButtonId);
+      const [buttonPress] = await findButtonPresses({
+        workflowButtonId: sendQuoteButtonId,
+      });
 
       await expect(
         requestAsCaller(mutation, { id: buttonPress.id }),
       ).rejects.toThrow(/FORBIDDEN/);
-      expect(await findButtonPresses(sendQuoteButtonId)).toEqual([
-        buttonPress,
-      ]);
+      expect(
+        await findButtonPresses({ workflowButtonId: sendQuoteButtonId }),
+      ).toEqual([buttonPress]);
     });
   });
 });

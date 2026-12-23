@@ -11,6 +11,15 @@ type WorkflowButtonInput = {
   isActive?: boolean;
 };
 
+// Does nothing when the button is already gone
+export const destroyWorkflowButton = (workflowButtonId: string) =>
+  requestGraphql({
+    endpoint: 'graphql',
+    token: getApiKey(),
+    query: `mutation ($id: UUID!) { destroyWorkflowButtons(filter: { id: { eq: $id } }) { id } }`,
+    variables: { id: workflowButtonId },
+  });
+
 export const createWorkflowButton = async (
   { name, description, targetObject, isActive = true }: WorkflowButtonInput,
   cleanup: Cleanup,
@@ -24,15 +33,10 @@ export const createWorkflowButton = async (
     variables: { data: { name, description, targetObject, isActive } },
   });
 
+  cleanup.add(() => destroyWorkflowButton(createWorkflowButton.id));
   cleanup.add(() =>
-    requestGraphql({
-      endpoint: 'graphql',
-      token: getApiKey(),
-      query: `mutation ($id: UUID!) { destroyWorkflowButton(id: $id) { id } }`,
-      variables: { id: createWorkflowButton.id },
-    }),
+    destroyButtonPresses({ workflowButtonId: createWorkflowButton.id }),
   );
-  cleanup.add(() => destroyButtonPresses(createWorkflowButton.id));
 
   return createWorkflowButton.id;
 };

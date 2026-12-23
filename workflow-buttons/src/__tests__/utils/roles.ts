@@ -118,7 +118,9 @@ type ObjectPermissions = {
 const findObjectMetadataIdOrThrow = async (objectNameSingular: string) => {
   const { objects } = await requestAsAdmin<{
     objects: { edges: { node: { id: string; nameSingular: string } }[] };
-  }>('{ objects(paging: { first: 1000 }) { edges { node { id nameSingular } } } }');
+  }>(
+    '{ objects(paging: { first: 1000 }) { edges { node { id nameSingular } } } }',
+  );
   const objectMetadata = objects.edges.find(
     ({ node }) => node.nameSingular === objectNameSingular,
   );

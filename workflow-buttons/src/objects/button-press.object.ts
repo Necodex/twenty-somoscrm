@@ -101,12 +101,14 @@ export default defineObject({
       label: 'Outcome',
       icon: 'IconProgressCheck',
       defaultValue: "'REFUSED'",
-      options: BUTTON_PRESS_OUTCOMES.map(({ value, label, color }, position) => ({
-        value,
-        label,
-        color,
-        position,
-      })),
+      options: BUTTON_PRESS_OUTCOMES.map(
+        ({ value, label, color }, position) => ({
+          value,
+          label,
+          color,
+          position,
+        }),
+      ),
     },
     {
       universalIdentifier:
@@ -117,12 +119,14 @@ export default defineObject({
       description: 'Empty when the press started',
       icon: 'IconBan',
       isNullable: true,
-      options: BUTTON_PRESS_REFUSAL_REASONS.map(({ value, label, color }, position) => ({
-        value,
-        label,
-        color,
-        position,
-      })),
+      options: BUTTON_PRESS_REFUSAL_REASONS.map(
+        ({ value, label, color }, position) => ({
+          value,
+          label,
+          color,
+          position,
+        }),
+      ),
     },
   ],
 });

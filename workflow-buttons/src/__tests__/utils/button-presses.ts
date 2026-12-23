@@ -12,18 +12,28 @@ export type SavedButtonPress = {
   refusalReason: string | null;
 };
 
-export const findButtonPresses = async (workflowButtonId: string) => {
+type ButtonPressFilter = { workflowButtonId: string } | { recordId: string };
+
+const toGraphqlFilter = (filter: ButtonPressFilter) =>
+  Object.fromEntries(
+    Object.entries(filter).map(([fieldName, value]) => [
+      fieldName,
+      { eq: value },
+    ]),
+  );
+
+export const findButtonPresses = async (filter: ButtonPressFilter) => {
   const { buttonPresses } = await requestGraphql<{
     buttonPresses: { edges: { node: SavedButtonPress }[] };
   }>({
     endpoint: 'graphql',
     token: await signIn(TEST_USERS.admin),
-    query: `query ($workflowButtonId: UUID!) {
-      buttonPresses(filter: { workflowButtonId: { eq: $workflowButtonId } }) {
+    query: `query ($filter: ButtonPressFilterInput!) {
+      buttonPresses(filter: $filter) {
         edges { node { id name workflowButtonId recordId presserId pressedAt outcome refusalReason } }
       }
     }`,
-    variables: { workflowButtonId },
+    variables: { filter: toGraphqlFilter(filter) },
   });
 
   return buttonPresses.edges.map(({ node }) => node);
@@ -42,7 +52,7 @@ const requestMetadataAsAdmin = async <TData>(
 
 // Only the Custom application may destroy Button presses, so this runs as a
 // short-lived logic function of it, like a workflow Code step would
-const DESTROY_BUTTON_PRESSES_SOURCE = `export const main = async ({ workflowButtonId }) => {
+const DESTROY_BUTTON_PRESSES_SOURCE = `export const main = async ({ filter }) => {
   const response = await fetch(process.env.TWENTY_API_URL + '/graphql', {
     method: 'POST',
     headers: {
@@ -50,8 +60,8 @@ const DESTROY_BUTTON_PRESSES_SOURCE = `export const main = async ({ workflowButt
       Authorization: 'Bearer ' + process.env.TWENTY_APP_APPLICATION_ACCESS_TOKEN,
     },
     body: JSON.stringify({
-      query: 'mutation ($id: UUID!) { destroyButtonPresses(filter: { workflowButtonId: { eq: $id } }) { id } }',
-      variables: { id: workflowButtonId },
+      query: 'mutation ($filter: ButtonPressFilterInput!) { destroyButtonPresses(filter: $filter) { id } }',
+      variables: { filter },
     }),
   });
   const body = await response.json();
@@ -63,7 +73,7 @@ const DESTROY_BUTTON_PRESSES_SOURCE = `export const main = async ({ workflowButt
   return body.data;
 };`;
 
-export const destroyButtonPresses = async (workflowButtonId: string) => {
+export const destroyButtonPresses = async (filter: ButtonPressFilter) => {
   const { createOneLogicFunction } = await requestMetadataAsAdmin<{
     createOneLogicFunction: { id: string };
   }>(
@@ -88,7 +98,12 @@ export const destroyButtonPresses = async (workflowButtonId: string) => {
       `mutation ($input: ExecuteOneLogicFunctionInput!) {
         executeOneLogicFunction(input: $input) { status error }
       }`,
-      { input: { id: createOneLogicFunction.id, payload: { workflowButtonId } } },
+      {
+        input: {
+          id: createOneLogicFunction.id,
+          payload: { filter: toGraphqlFilter(filter) },
+        },
+      },
     );
 
     if (executeOneLogicFunction.status !== 'SUCCESS') {
