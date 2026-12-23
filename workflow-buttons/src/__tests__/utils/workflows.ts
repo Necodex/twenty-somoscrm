@@ -19,6 +19,8 @@ export type WorkflowRun = {
   id: string;
   status: string;
   triggerProperties: Record<string, unknown> | undefined;
+  // Who the run acts as (ADR-0002): the workflow's creator for UI-built workflows
+  actingWorkspaceMemberId: string | undefined;
 };
 
 const TERMINAL_RUN_STATUSES = ['COMPLETED', 'FAILED', 'STOPPED'];
@@ -150,6 +152,7 @@ export const findWorkflowRuns = async (
             stepInfos?: {
               trigger?: { result?: { properties?: Record<string, unknown> } };
             };
+            identity?: { authority?: { workspaceMemberId?: string } };
           } | null;
         };
       }[];
@@ -168,6 +171,7 @@ export const findWorkflowRuns = async (
     id: node.id,
     status: node.status,
     triggerProperties: node.state?.stepInfos?.trigger?.result?.properties,
+    actingWorkspaceMemberId: node.state?.identity?.authority?.workspaceMemberId,
   }));
 };
 

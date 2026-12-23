@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { getApiKey } from 'src/__tests__/utils/api-key';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
 import { createTestRecord } from 'src/__tests__/utils/records';
 import { assignRole, createTestRole } from 'src/__tests__/utils/roles';
@@ -13,6 +14,7 @@ import { uniqueTestName } from 'src/__tests__/utils/unique-test-name';
 import { createWorkflowButton } from 'src/__tests__/utils/workflow-buttons';
 import {
   createButtonWorkflow,
+  findWorkflowRuns,
   waitForWorkflowRuns,
 } from 'src/__tests__/utils/workflows';
 import { USE_WORKFLOW_BUTTONS_PERMISSION_FLAG_KEY } from 'src/constants/use-workflow-buttons-permission-flag-key';
@@ -35,6 +37,11 @@ const cleanup = createCleanup();
 let opportunityId: string;
 let sendQuoteButtonId: string;
 let sendQuoteWorkflowId: string;
+let otherButtonWorkflowId: string;
+let markAsWonButtonId: string;
+let markAsWonWorkflowIds: string[];
+let archiveButtonId: string;
+let archiveWorkflowId: string;
 
 beforeAll(async () => {
   const buttonUserRoleId = await createTestRole(
@@ -65,6 +72,49 @@ beforeAll(async () => {
     },
     cleanup,
   );
+  otherButtonWorkflowId = await createButtonWorkflow(
+    {
+      name: uniqueTestName('Other button workflow'),
+      workflowButtonId: await createWorkflowButton(
+        { name: uniqueTestName('Other'), targetObject: 'OPPORTUNITY' },
+        cleanup,
+      ),
+    },
+    cleanup,
+  );
+
+  markAsWonButtonId = await createWorkflowButton(
+    { name: uniqueTestName('Mark as won'), targetObject: 'OPPORTUNITY' },
+    cleanup,
+  );
+  markAsWonWorkflowIds = [
+    await createButtonWorkflow(
+      {
+        name: uniqueTestName('Mark as won workflow'),
+        workflowButtonId: markAsWonButtonId,
+      },
+      cleanup,
+    ),
+    await createButtonWorkflow(
+      {
+        name: uniqueTestName('Notify the team workflow'),
+        workflowButtonId: markAsWonButtonId,
+      },
+      cleanup,
+    ),
+  ];
+
+  archiveButtonId = await createWorkflowButton(
+    { name: uniqueTestName('Archive'), targetObject: 'OPPORTUNITY' },
+    cleanup,
+  );
+  archiveWorkflowId = await createButtonWorkflow(
+    {
+      name: uniqueTestName('Archive workflow'),
+      workflowButtonId: archiveButtonId,
+    },
+    cleanup,
+  );
 });
 
 afterAll(async () => {
@@ -86,6 +136,9 @@ describe('Press a Workflow button', () => {
 
     expect(runs).toHaveLength(1);
     expect(runs[0].status).toBe('COMPLETED');
+    expect(runs[0].actingWorkspaceMemberId).toBe(
+      await findWorkspaceMemberIdOrThrow(TEST_USERS.admin),
+    );
     expect(runs[0].triggerProperties).toEqual({
       workflowButtonId: sendQuoteButtonId,
       recordId: opportunityId,
@@ -93,5 +146,60 @@ describe('Press a Workflow button', () => {
         TEST_USERS.firstMember,
       ),
     });
+  });
+
+  it('does not start workflows listening to other buttons', async () => {
+    await waitForWorkflowRuns(sendQuoteWorkflowId);
+
+    expect(await findWorkflowRuns(otherButtonWorkflowId)).toEqual([]);
+  });
+
+  it('starts every workflow listening to the button', async () => {
+    const { body } = await pressWorkflowButton(
+      await signIn(TEST_USERS.firstMember),
+      markAsWonButtonId,
+      opportunityId,
+    );
+
+    expect(body).toEqual({ outcome: 'STARTED' });
+
+    for (const workflowId of markAsWonWorkflowIds) {
+      expect(await waitForWorkflowRuns(workflowId)).toHaveLength(1);
+    }
+  });
+
+  it('refuses a person without Use workflow buttons and sends no event', async () => {
+    const { status, body } = await pressWorkflowButton(
+      await signIn(TEST_USERS.secondMember),
+      archiveButtonId,
+      opportunityId,
+    );
+
+    expect(status).toBe(200);
+    expect(body).toEqual({ outcome: 'REFUSED', reason: 'NO_PERMISSION' });
+
+    // A later permitted press gives the refused one time to show up if it had been sent
+    await pressWorkflowButton(
+      await signIn(TEST_USERS.firstMember),
+      archiveButtonId,
+      opportunityId,
+    );
+
+    const runs = await waitForWorkflowRuns(archiveWorkflowId);
+
+    expect(
+      runs.map((run) => run.triggerProperties?.presserWorkspaceMemberId),
+    ).toEqual([await findWorkspaceMemberIdOrThrow(TEST_USERS.firstMember)]);
+  });
+
+  it('refuses calls made with an API key', async () => {
+    const { status, body } = await pressWorkflowButton(
+      getApiKey(),
+      archiveButtonId,
+      opportunityId,
+    );
+
+    expect(status).toBe(403);
+    expect(body).not.toHaveProperty('outcome');
   });
 });
