@@ -5,7 +5,11 @@ import { findButtonPresses } from 'src/__tests__/utils/button-presses';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
 import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { createTestRecord } from 'src/__tests__/utils/records';
-import { assignRole, createTestRole } from 'src/__tests__/utils/roles';
+import {
+  assignRole,
+  createTestRole,
+  setObjectPermissions,
+} from 'src/__tests__/utils/roles';
 import { callRoute } from 'src/__tests__/utils/routes';
 import {
   findWorkspaceMemberIdOrThrow,
@@ -35,6 +39,19 @@ beforeAll(async () => {
     cleanup,
   );
 
+  // Admin setup from the README
+  await setObjectPermissions(buttonUserRoleId, 'workflowButton', {
+    canReadObjectRecords: true,
+    canUpdateObjectRecords: false,
+    canSoftDeleteObjectRecords: false,
+    canDestroyObjectRecords: false,
+  });
+  await setObjectPermissions(buttonUserRoleId, 'buttonPress', {
+    canReadObjectRecords: false,
+    canUpdateObjectRecords: false,
+    canSoftDeleteObjectRecords: false,
+    canDestroyObjectRecords: false,
+  });
   await assignRole(TEST_USERS.firstMember, buttonUserRoleId, cleanup);
 
   opportunityId = await createTestRecord(
@@ -124,6 +141,16 @@ describe('Button presses', () => {
         refusalReason: 'NO_PERMISSION',
       }),
     ]);
+  });
+
+  it('hides Button presses from a Button user whose role is set up as the README says', async () => {
+    await expect(
+      requestGraphql({
+        endpoint: 'graphql',
+        token: await signIn(TEST_USERS.firstMember),
+        query: '{ buttonPresses { totalCount } }',
+      }),
+    ).rejects.toThrow(/FORBIDDEN/);
   });
 
   describe.each([

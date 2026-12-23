@@ -5,6 +5,7 @@ A Twenty App that lets Button users start chosen workflows without the Workflows
 - A Workflow manager creates a **Workflow button** in the Twenty UI: a name, an optional description, the object it appears on (Person, Opportunity or Task) and whether it is active.
 - Admins give roles the **Use workflow buttons** permission. Roles with full settings access count as having it.
 - On any record page, the pinned **Run workflow** command opens the side panel with the active Workflow buttons for that record's object. A Button user picks one, confirms, and sees "<button> started" or why the press was refused.
+- Every press, started or refused, is saved as a **Button press**: the Workflow button, the record, who pressed, when, the outcome and the refusal reason. Only the app can create, edit or delete Button presses, whatever a person's role.
 
 ## Connecting a workflow to a Workflow button
 
@@ -56,8 +57,9 @@ A Twenty App cannot set object permissions on roles, and the default Member role
 
 1. **Use workflow buttons is off for every role after install.** Turn it on for each role whose people should use Workflow buttons. Roles with full settings access already have it.
 2. **Limit Workflow button edits to Workflow managers.** For every role without the Workflows permission, open its object permissions and set **Workflow buttons** to read only: no create, edit or delete. Button users still need to read them.
+3. **Hide Button presses from everyone but Workflow managers and admins.** For every role without the Workflows permission, set **Button presses** to no access. Presses are still saved for those roles.
 
-If step 2 is skipped, any Member can rename, deactivate or retarget Workflow buttons. They still cannot connect workflows, which needs the Workflows permission.
+If step 2 is skipped, any Member can rename, deactivate or retarget Workflow buttons. They still cannot connect workflows, which needs the Workflows permission. If step 3 is skipped, any Member can read who pressed what. Nobody can fake or erase a Button press either way, except a Workflow manager through a workflow Code step, which runs as the Custom application.
 
 ## Development
 

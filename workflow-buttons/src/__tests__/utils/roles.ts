@@ -107,3 +107,49 @@ export const assignRole = async (
   await updateWorkspaceMemberRole(workspaceMemberId, roleId);
   cleanup.add(() => updateWorkspaceMemberRole(workspaceMemberId, previousRoleId));
 };
+
+type ObjectPermissions = {
+  canReadObjectRecords: boolean;
+  canUpdateObjectRecords: boolean;
+  canSoftDeleteObjectRecords: boolean;
+  canDestroyObjectRecords: boolean;
+};
+
+const findObjectMetadataIdOrThrow = async (objectNameSingular: string) => {
+  const { objects } = await requestAsAdmin<{
+    objects: { edges: { node: { id: string; nameSingular: string } }[] };
+  }>('{ objects(paging: { first: 1000 }) { edges { node { id nameSingular } } } }');
+  const objectMetadata = objects.edges.find(
+    ({ node }) => node.nameSingular === objectNameSingular,
+  );
+
+  if (objectMetadata === undefined) {
+    throw new Error(`No object named ${objectNameSingular}`);
+  }
+
+  return objectMetadata.node.id;
+};
+
+// What an admin sets in Settings > Roles; removed with the role
+export const setObjectPermissions = async (
+  roleId: string,
+  objectNameSingular: string,
+  objectPermissions: ObjectPermissions,
+) =>
+  requestAsAdmin(
+    `mutation ($input: UpsertObjectPermissionsInput!) {
+      upsertObjectPermissions(upsertObjectPermissionsInput: $input) { objectMetadataId }
+    }`,
+    {
+      input: {
+        roleId,
+        objectPermissions: [
+          {
+            objectMetadataId:
+              await findObjectMetadataIdOrThrow(objectNameSingular),
+            ...objectPermissions,
+          },
+        ],
+      },
+    },
+  );
