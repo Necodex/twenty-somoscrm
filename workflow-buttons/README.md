@@ -4,7 +4,17 @@ A Twenty App that lets Button users start chosen workflows without the Workflows
 
 - A Workflow manager creates a **Workflow button** in the Twenty UI: a name, an optional description, the object it appears on (Person, Opportunity or Task) and whether it is active.
 - Admins give roles the **Use workflow buttons** permission. Roles with full settings access count as having it.
-- On any record page, the pinned **Run workflow** command opens the side panel with the active Workflow buttons for that record's object.
+- On any record page, the pinned **Run workflow** command opens the side panel with the active Workflow buttons for that record's object. A Button user picks one, confirms, and sees "<button> started" or why the press was refused.
+
+## Connecting a workflow to a Workflow button
+
+1. Open the Workflow button and copy its id from the record URL.
+2. In a visual-editor workflow, choose the **Workflow button pressed** trigger and add a filter: `workflowButtonId` is the id you copied.
+3. Activate the workflow.
+
+The trigger gives the workflow steps three values: `workflowButtonId`, `recordId` (the record the button was pressed on) and `presserWorkspaceMemberId` (who pressed it). Every active workflow listening to the same button runs on each press. Workflows marked private are not supported.
+
+**What "started" means.** The side panel says "started" once the app has sent the Workflow button pressed event. Twenty does not report whether a workflow run began, so a run that fails shows in the workflow's run history, not to the Button user.
 
 ## Workflow managers vouch for connected workflows
 
