@@ -2,6 +2,7 @@ import { defineLogicFunction } from 'twenty-sdk/define';
 import {
   emitEvent,
   type LogicFunctionExecutionContext,
+  Response,
   type RoutePayload,
 } from 'twenty-sdk/logic-function';
 
@@ -10,23 +11,31 @@ import {
   WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 import { callerHoldsUseWorkflowButtons } from 'src/logic-functions/utils/caller-holds-use-workflow-buttons';
+import { parsePressWorkflowButtonBody } from 'src/logic-functions/utils/parse-press-workflow-button-body';
 import {
   buildNoPersonResponse,
   isCalledByPerson,
 } from 'src/logic-functions/utils/refuse-callers-without-person';
 import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-answer';
 
-type PressWorkflowButtonBody = {
-  workflowButtonId?: string;
-  recordIds?: string[];
-};
-
 const handler = async (
-  event: RoutePayload<PressWorkflowButtonBody>,
+  event: RoutePayload,
   context: LogicFunctionExecutionContext,
 ) => {
   if (!isCalledByPerson(context)) {
     return buildNoPersonResponse();
+  }
+
+  const request = parsePressWorkflowButtonBody(event.body);
+
+  if (request === undefined) {
+    return new Response(
+      {
+        error:
+          'Expected a Workflow button id and at least one record id, all uuids',
+      },
+      { status: 400, headers: { 'Content-Type': 'application/json' } },
+    );
   }
 
   if (!(await callerHoldsUseWorkflowButtons())) {
@@ -36,7 +45,7 @@ const handler = async (
     } satisfies PressWorkflowButtonAnswer;
   }
 
-  const { workflowButtonId, recordIds = [] } = event.body ?? {};
+  const { workflowButtonId, recordIds } = request;
 
   for (const recordId of recordIds) {
     await emitEvent({

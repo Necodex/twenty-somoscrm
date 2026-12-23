@@ -202,4 +202,32 @@ describe('Press a Workflow button', () => {
     expect(status).toBe(403);
     expect(body).not.toHaveProperty('outcome');
   });
+
+  it.each([
+    [
+      'no Workflow button',
+      { recordIds: ['b7a6f3e1-3c1d-4f8e-9a51-6c2d1e0f4a11'] },
+    ],
+    [
+      'no records',
+      {
+        workflowButtonId: 'b7a6f3e1-3c1d-4f8e-9a51-6c2d1e0f4a11',
+        recordIds: [],
+      },
+    ],
+    [
+      'a record id that is not a uuid',
+      {
+        workflowButtonId: 'b7a6f3e1-3c1d-4f8e-9a51-6c2d1e0f4a11',
+        recordIds: ['42'],
+      },
+    ],
+  ])('rejects a press with %s', async (_case, body) => {
+    const { status } = await callRoute('/workflow-buttons/press', {
+      token: await signIn(TEST_USERS.firstMember),
+      body,
+    });
+
+    expect(status).toBe(400);
+  });
 });
