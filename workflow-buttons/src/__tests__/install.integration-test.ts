@@ -24,7 +24,11 @@ describe('Install', () => {
 
   it('offers Use workflow buttons in role settings', async () => {
     const { getPermissionFlags } = await requestMetadataAsAdmin<{
-      getPermissionFlags: { key: string; label: string; permissionType: string }[];
+      getPermissionFlags: {
+        key: string;
+        label: string;
+        permissionType: string;
+      }[];
     }>('{ getPermissionFlags { key label permissionType } }');
 
     expect(getPermissionFlags).toContainEqual({
@@ -48,5 +52,27 @@ describe('Install', () => {
       .map(({ label }) => label);
 
     expect(rolesHoldingFlag).toEqual([]);
+  });
+
+  it('declares the Workflow button pressed event with the button, the record and the presser', async () => {
+    const { findManyEventMetadata } = await requestMetadataAsAdmin<{
+      findManyEventMetadata: {
+        label: string;
+        schema: { properties: Record<string, unknown>; required?: string[] };
+      }[];
+    }>('{ findManyEventMetadata { label schema } }');
+
+    const workflowButtonPressed = findManyEventMetadata.find(
+      ({ label }) => label === 'Workflow button pressed',
+    );
+
+    expect(
+      Object.keys(workflowButtonPressed?.schema.properties ?? {}).sort(),
+    ).toEqual(['presserWorkspaceMemberId', 'recordId', 'workflowButtonId']);
+    expect(workflowButtonPressed?.schema.required?.sort()).toEqual([
+      'presserWorkspaceMemberId',
+      'recordId',
+      'workflowButtonId',
+    ]);
   });
 });
