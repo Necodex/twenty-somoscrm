@@ -1,50 +1,61 @@
-# My Twenty App
+# Workflow buttons
 
-Describe your app in one or two sentences.
+A Twenty App that lets Button users start chosen workflows without the Workflows permission. Terms are defined in the repo's `GLOSSARY.md`; decisions are in `docs/adr/`.
 
-## Features
+- A Workflow manager creates a **Workflow button** in the Twenty UI: a name, an optional description, the object it appears on (Person, Opportunity or Task) and whether it is active.
+- Admins give roles the **Use workflow buttons** permission. Roles with full settings access count as having it.
+- On any record page, the pinned **Run workflow** command opens the side panel with the active Workflow buttons for that record's object.
 
-List the top things your app does, for example:
+## Workflow managers vouch for connected workflows
 
-- Feature one
-- Feature two
-- Feature three
+A workflow started from a Workflow button runs with its creator's permissions, not the permissions of the person who pressed the button. A Workflow manager who connects a workflow to a Workflow button vouches for what that workflow does for every Button user.
 
-## Getting started
+## Install and deploy
 
-Setup instructions live in [SETUP.md](SETUP.md).
+The app installs as the workspace **Custom application**, the app that holds everything built in the Twenty UI. Requires Node 24.5 or later and Yarn 4.
 
-## Publishing
+```bash
+cd workflow-buttons
+yarn install
+yarn twenty auth login --url https://<your-twenty-host> --name <remote>
+```
 
-The `Publish` workflow (`.github/workflows/publish.yml`) publishes to npm with
-provenance using
-[npm trusted publishing](https://docs.npmjs.com/trusted-publishers).
+The Custom application's id is different in every workspace, so the build reads it from `WORKFLOW_BUTTONS_APPLICATION_ID` and fails when it is missing. Read it with any admin session or API key:
 
-### One-time setup
+```graphql
+# POST https://<your-twenty-host>/metadata
+query { currentWorkspace { workspaceCustomApplication { universalIdentifier } } }
+```
 
-On npmjs.com, register this repository as a trusted publisher for the package.
-Select `publish.yml` as the workflow.
+Then check the plan and apply:
 
-### Release a version
+```bash
+export WORKFLOW_BUTTONS_APPLICATION_ID=<universalIdentifier>
+yarn twenty app plan --remote <remote>    # expect additions and changes, 0 to destroy
+yarn twenty app apply --remote <remote>
+```
 
-1. Bump the version in `package.json`.
-2. Push the matching version tag, or run `Publish` manually from the Actions
-   tab:
+- **Never pass `--prune`.** It deletes everything in the Custom application that is not in this folder, including all workflows, objects and views built in the UI.
+- Production is deployed by hand with the commands above, never from CI.
+- Applying replaces the Custom application's name and its package list. Workflow Code steps built in the UI use that list, so `package.json` carries the Custom application's default dependencies and `frontComponentSharedDependencies`. When upgrading Twenty, compare them with `packages/twenty-server/src/engine/core-modules/application/application-package/constants/workspace-custom-application-dependencies/package.json` and copy any change.
+- The Custom application cannot be uninstalled. To remove a piece of this app, delete it in the UI.
 
-   ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
+## Admin setup
 
-Publishing with provenance is also how you prove ownership when claiming your
-app in a Twenty marketplace.
+A Twenty App cannot set object permissions on roles, and the default Member role can read and edit every object. After installing, an admin sets this up in **Settings > Roles** (see ADR 0003):
 
-## Changelog
+1. **Use workflow buttons is off for every role after install.** Turn it on for each role whose people should use Workflow buttons. Roles with full settings access already have it.
+2. **Limit Workflow button edits to Workflow managers.** For every role without the Workflows permission, open its object permissions and set **Workflow buttons** to read only: no create, edit or delete. Button users still need to read them.
 
-Notable changes are documented in [CHANGELOG.md](CHANGELOG.md).
+If step 2 is skipped, any Member can rename, deactivate or retarget Workflow buttons. They still cannot connect workflows, which needs the Workflows permission.
 
-## Learn more
+## Development
 
-- [Twenty Apps documentation](https://docs.twenty.com/developers/extend/apps/getting-started/quick-start)
-- [Twenty CLI reference](https://docs.twenty.com/developers/extend/apps/operations/cli)
-- [Discord](https://discord.gg/cx5n4Jzs57)
+```bash
+yarn typecheck
+yarn lint
+yarn test:unit
+yarn test          # integration tests against a test workspace
+```
+
+The integration tests apply the app to the workspace at `TWENTY_API_URL` (default `http://localhost:2021`, the instance started by `yarn twenty local start --test`) as its Custom application, then call the deployed routes as the seeded users. They use the local `twenty` CLI unless `TWENTY_CLI` points elsewhere. The Custom application cannot be uninstalled, so tests delete the records, workflows and roles they create. Never point them at a workspace you care about.
