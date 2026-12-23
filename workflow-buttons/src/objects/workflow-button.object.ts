@@ -1,6 +1,9 @@
-import { defineObject, FieldType } from 'twenty-sdk/define';
+import { defineObject, FieldType, RelationType } from 'twenty-sdk/define';
 
 import {
+  BUTTON_PRESS_OBJECT_UNIVERSAL_IDENTIFIER,
+  BUTTON_PRESS_WORKFLOW_BUTTON_FIELD_UNIVERSAL_IDENTIFIER,
+  WORKFLOW_BUTTON_BUTTON_PRESSES_FIELD_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_DESCRIPTION_FIELD_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_OBJECT_UNIVERSAL_IDENTIFIER,
@@ -53,6 +56,22 @@ export default defineObject({
       description: 'Inactive buttons are hidden from Button users',
       icon: 'IconCheck',
       defaultValue: true,
+    },
+    {
+      universalIdentifier:
+        WORKFLOW_BUTTON_BUTTON_PRESSES_FIELD_UNIVERSAL_IDENTIFIER,
+      name: 'buttonPresses',
+      type: FieldType.RELATION,
+      label: 'Button presses',
+      description: 'Every attempt to start this button, started or refused',
+      icon: 'IconHistory',
+      isNullable: true,
+      isUIEditable: false,
+      relationTargetObjectMetadataUniversalIdentifier:
+        BUTTON_PRESS_OBJECT_UNIVERSAL_IDENTIFIER,
+      relationTargetFieldMetadataUniversalIdentifier:
+        BUTTON_PRESS_WORKFLOW_BUTTON_FIELD_UNIVERSAL_IDENTIFIER,
+      universalSettings: { relationType: RelationType.ONE_TO_MANY },
     },
   ],
 });

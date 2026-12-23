@@ -1,4 +1,5 @@
 import { getApiKey } from 'src/__tests__/utils/api-key';
+import { destroyButtonPresses } from 'src/__tests__/utils/button-presses';
 import { type Cleanup } from 'src/__tests__/utils/cleanup';
 import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { type WorkflowButtonTargetObject } from 'src/constants/workflow-button-target-objects';
@@ -31,6 +32,7 @@ export const createWorkflowButton = async (
       variables: { id: createWorkflowButton.id },
     }),
   );
+  cleanup.add(() => destroyButtonPresses(createWorkflowButton.id));
 
   return createWorkflowButton.id;
 };

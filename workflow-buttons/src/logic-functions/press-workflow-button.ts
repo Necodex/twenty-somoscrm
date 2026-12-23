@@ -16,7 +16,16 @@ import {
   buildNoPersonResponse,
   isCalledByPerson,
 } from 'src/logic-functions/utils/refuse-callers-without-person';
+import { saveButtonPresses } from 'src/logic-functions/utils/save-button-presses';
 import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-answer';
+
+const decidePress = async (): Promise<PressWorkflowButtonAnswer> => {
+  if (!(await callerHoldsUseWorkflowButtons())) {
+    return { outcome: 'REFUSED', reason: 'NO_PERMISSION' };
+  }
+
+  return { outcome: 'STARTED' };
+};
 
 const handler = async (
   event: RoutePayload,
@@ -38,28 +47,27 @@ const handler = async (
     );
   }
 
-  if (!(await callerHoldsUseWorkflowButtons())) {
-    return {
-      outcome: 'REFUSED',
-      reason: 'NO_PERMISSION',
-    } satisfies PressWorkflowButtonAnswer;
+  const answer = await decidePress();
+  const presserWorkspaceMemberId = context.workspaceMemberId;
+
+  // Saved before any event is sent, so no run starts without its Button press
+  await saveButtonPresses({ request, presserWorkspaceMemberId, answer });
+
+  if (answer.outcome === 'STARTED') {
+    for (const recordId of request.recordIds) {
+      await emitEvent({
+        eventUniversalIdentifier:
+          WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER,
+        properties: {
+          workflowButtonId: request.workflowButtonId,
+          recordId,
+          presserWorkspaceMemberId,
+        },
+      });
+    }
   }
 
-  const { workflowButtonId, recordIds } = request;
-
-  for (const recordId of recordIds) {
-    await emitEvent({
-      eventUniversalIdentifier:
-        WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER,
-      properties: {
-        workflowButtonId,
-        recordId,
-        presserWorkspaceMemberId: context.workspaceMemberId,
-      },
-    });
-  }
-
-  return { outcome: 'STARTED' } satisfies PressWorkflowButtonAnswer;
+  return answer;
 };
 
 export default defineLogicFunction({
