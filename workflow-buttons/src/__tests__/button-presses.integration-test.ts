@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { getApiKey } from 'src/__tests__/utils/api-key';
 import { findButtonPresses } from 'src/__tests__/utils/button-presses';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
+import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { createTestRecord } from 'src/__tests__/utils/records';
 import { assignRole, createTestRole } from 'src/__tests__/utils/roles';
 import { callRoute } from 'src/__tests__/utils/routes';
@@ -21,6 +23,7 @@ const sendQuoteButtonName = uniqueTestName('Send quote');
 
 let opportunityId: string;
 let sendQuoteButtonId: string;
+let archiveButtonId: string;
 let pressStartedAt: Date;
 
 beforeAll(async () => {
@@ -49,6 +52,17 @@ beforeAll(async () => {
     {
       name: uniqueTestName('Send quote workflow'),
       workflowButtonId: sendQuoteButtonId,
+    },
+    cleanup,
+  );
+  archiveButtonId = await createWorkflowButton(
+    { name: uniqueTestName('Archive'), targetObject: 'OPPORTUNITY' },
+    cleanup,
+  );
+  await createButtonWorkflow(
+    {
+      name: uniqueTestName('Archive workflow'),
+      workflowButtonId: archiveButtonId,
     },
     cleanup,
   );
@@ -92,5 +106,76 @@ describe('Button presses', () => {
     expect(
       new Date(buttonPresses[0].pressedAt).getTime(),
     ).toBeGreaterThanOrEqual(pressStartedAt.getTime() - 1000);
+  });
+
+  it('saves a press refused for lack of permission with its reason', async () => {
+    await pressWorkflowButton(
+      TEST_USERS.secondMember,
+      archiveButtonId,
+      opportunityId,
+    );
+
+    expect(await findButtonPresses(archiveButtonId)).toEqual([
+      expect.objectContaining({
+        workflowButtonId: archiveButtonId,
+        recordId: opportunityId,
+        presserId: await findWorkspaceMemberIdOrThrow(TEST_USERS.secondMember),
+        outcome: 'REFUSED',
+        refusalReason: 'NO_PERMISSION',
+      }),
+    ]);
+  });
+
+  describe.each([
+    ['an admin', () => signIn(TEST_USERS.admin)],
+    ['a member', () => signIn(TEST_USERS.thirdMember)],
+    ['an API key', async () => getApiKey()],
+  ])('as %s', (_caller, getToken) => {
+    const requestAsCaller = async (
+      query: string,
+      variables: Record<string, unknown>,
+    ) =>
+      requestGraphql({
+        endpoint: 'graphql',
+        token: await getToken(),
+        query,
+        variables,
+      });
+
+    it('cannot create a Button press', async () => {
+      await expect(
+        requestAsCaller(
+          `mutation ($data: ButtonPressCreateInput!) { createButtonPress(data: $data) { id } }`,
+          {
+            data: {
+              workflowButtonId: sendQuoteButtonId,
+              recordId: opportunityId,
+              outcome: 'STARTED',
+            },
+          },
+        ),
+      ).rejects.toThrow(/FORBIDDEN/);
+    });
+
+    it.each([
+      [
+        'edit',
+        `mutation ($id: UUID!) { updateButtonPress(id: $id, data: { outcome: REFUSED }) { id } }`,
+      ],
+      ['delete', `mutation ($id: UUID!) { deleteButtonPress(id: $id) { id } }`],
+      [
+        'destroy',
+        `mutation ($id: UUID!) { destroyButtonPress(id: $id) { id } }`,
+      ],
+    ])('cannot %s a Button press', async (_action, mutation) => {
+      const [buttonPress] = await findButtonPresses(sendQuoteButtonId);
+
+      await expect(
+        requestAsCaller(mutation, { id: buttonPress.id }),
+      ).rejects.toThrow(/FORBIDDEN/);
+      expect(await findButtonPresses(sendQuoteButtonId)).toEqual([
+        buttonPress,
+      ]);
+    });
   });
 });
