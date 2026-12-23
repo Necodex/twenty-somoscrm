@@ -11,7 +11,11 @@ import {
   WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 import { callerHoldsUseWorkflowButtons } from 'src/logic-functions/utils/caller-holds-use-workflow-buttons';
-import { parsePressWorkflowButtonBody } from 'src/logic-functions/utils/parse-press-workflow-button-body';
+import { fetchConnectedWorkflowButtonIds } from 'src/logic-functions/utils/connected-workflow-buttons';
+import {
+  parsePressWorkflowButtonBody,
+  type PressWorkflowButtonRequest,
+} from 'src/logic-functions/utils/parse-press-workflow-button-body';
 import {
   buildNoPersonResponse,
   isCalledByPerson,
@@ -19,9 +23,17 @@ import {
 import { saveButtonPresses } from 'src/logic-functions/utils/save-button-presses';
 import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-answer';
 
-const decidePress = async (): Promise<PressWorkflowButtonAnswer> => {
+const decidePress = async (
+  request: PressWorkflowButtonRequest,
+): Promise<PressWorkflowButtonAnswer> => {
   if (!(await callerHoldsUseWorkflowButtons())) {
     return { outcome: 'REFUSED', reason: 'NO_PERMISSION' };
+  }
+
+  if (
+    !(await fetchConnectedWorkflowButtonIds()).has(request.workflowButtonId)
+  ) {
+    return { outcome: 'REFUSED', reason: 'NOT_CONNECTED' };
   }
 
   return { outcome: 'STARTED' };
@@ -47,7 +59,7 @@ const handler = async (
     );
   }
 
-  const answer = await decidePress();
+  const answer = await decidePress(request);
   const presserWorkspaceMemberId = context.workspaceMemberId;
 
   // Saved before any event is sent, so no run starts without its Button press

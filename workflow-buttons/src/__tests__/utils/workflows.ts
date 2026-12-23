@@ -9,12 +9,18 @@ import {
 } from 'src/__tests__/utils/test-users';
 import { WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 
-type ButtonWorkflowInput = {
+type WorkflowOptions = {
   name: string;
-  workflowButtonId: string;
   creator?: TestUserEmail;
   isActive?: boolean;
   isPrivate?: boolean;
+};
+
+type ButtonWorkflowInput = WorkflowOptions & { workflowButtonId: string };
+
+type PressedPropertyFilter = {
+  propertyName: 'workflowButtonId' | 'recordId';
+  value: string;
 };
 
 export type WorkflowRun = {
@@ -39,8 +45,11 @@ const requestAs = async <TData>(
     variables,
   });
 
-// The trigger a Workflow manager builds in the visual editor to listen to one button
-const buildButtonPressedTrigger = (workflowButtonId: string) => {
+// The trigger a Workflow manager builds in the visual editor, filtered on one event property
+const buildButtonPressedTrigger = ({
+  propertyName,
+  value,
+}: PressedPropertyFilter) => {
   const stepFilterGroupId = randomUUID();
 
   return {
@@ -58,9 +67,9 @@ const buildButtonPressedTrigger = (workflowButtonId: string) => {
           {
             id: randomUUID(),
             type: 'string',
-            stepOutputKey: '{{trigger.properties.workflowButtonId}}',
+            stepOutputKey: `{{trigger.properties.${propertyName}}}`,
             operand: 'IS',
-            value: workflowButtonId,
+            value,
             stepFilterGroupId,
             positionInStepFilterGroup: 0,
           },
@@ -124,14 +133,14 @@ export const deactivateWorkflow = (
 
 // Created through the API with a person's token, like a workflow built in the UI,
 // so its runs act as that person
-export const createButtonWorkflow = async (
+const createButtonPressedWorkflow = async (
   {
     name,
-    workflowButtonId,
     creator = TEST_USERS.admin,
     isActive = true,
     isPrivate = false,
-  }: ButtonWorkflowInput,
+  }: WorkflowOptions,
+  filter: PressedPropertyFilter,
   cleanup: Cleanup,
 ) => {
   const { createCoreWorkflow } = await requestAs<{
@@ -155,7 +164,7 @@ export const createButtonWorkflow = async (
     {
       input: {
         coreWorkflowVersionId: versionId,
-        trigger: buildButtonPressedTrigger(workflowButtonId),
+        trigger: buildButtonPressedTrigger(filter),
       },
     },
   );
@@ -179,6 +188,27 @@ export const createButtonWorkflow = async (
 
   return workflowId;
 };
+
+export const createButtonWorkflow = (
+  { workflowButtonId, ...options }: ButtonWorkflowInput,
+  cleanup: Cleanup,
+) =>
+  createButtonPressedWorkflow(
+    options,
+    { propertyName: 'workflowButtonId', value: workflowButtonId },
+    cleanup,
+  );
+
+// Runs on every press on the record, whatever the button, without connecting any
+export const createRecordWatchingWorkflow = (
+  { recordId, ...options }: WorkflowOptions & { recordId: string },
+  cleanup: Cleanup,
+) =>
+  createButtonPressedWorkflow(
+    options,
+    { propertyName: 'recordId', value: recordId },
+    cleanup,
+  );
 
 export const findWorkflowRuns = async (
   workflowId: string,

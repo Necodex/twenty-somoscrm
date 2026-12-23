@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getApiKey } from 'src/__tests__/utils/api-key';
+import { findButtonPresses } from 'src/__tests__/utils/button-presses';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
 import { createTestRecord } from 'src/__tests__/utils/records';
 import { assignRole, createTestRole } from 'src/__tests__/utils/roles';
@@ -13,7 +14,10 @@ import {
 import { uniqueTestName } from 'src/__tests__/utils/unique-test-name';
 import { createWorkflowButton } from 'src/__tests__/utils/workflow-buttons';
 import {
+  activateWorkflow,
   createButtonWorkflow,
+  createRecordWatchingWorkflow,
+  deactivateWorkflow,
   findWorkflowRuns,
   waitForWorkflowRuns,
 } from 'src/__tests__/utils/workflows';
@@ -229,5 +233,88 @@ describe('Press a Workflow button', () => {
     });
 
     expect(status).toBe(400);
+  });
+});
+
+describe('Press a Workflow button no active workflow listens to', () => {
+  it('refuses the press as not connected, sends no event and saves the press', async () => {
+    const recordId = await createTestRecord(
+      {
+        objectNameSingular: 'opportunity',
+        data: { name: uniqueTestName('Watched deal') },
+      },
+      cleanup,
+    );
+    const pressWatcherWorkflowId = await createRecordWatchingWorkflow(
+      { name: uniqueTestName('Press watcher workflow'), recordId },
+      cleanup,
+    );
+    const unfinishedButtonId = await createWorkflowButton(
+      { name: uniqueTestName('Unfinished'), targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+    const token = await signIn(TEST_USERS.firstMember);
+
+    const { status, body } = await pressWorkflowButton(
+      token,
+      unfinishedButtonId,
+      recordId,
+    );
+
+    expect(status).toBe(200);
+    expect(body).toEqual({ outcome: 'REFUSED', reason: 'NOT_CONNECTED' });
+    expect(
+      (await findButtonPresses({ workflowButtonId: unfinishedButtonId })).map(
+        ({ recordId, outcome, refusalReason }) => ({
+          recordId,
+          outcome,
+          refusalReason,
+        }),
+      ),
+    ).toEqual([
+      { recordId, outcome: 'REFUSED', refusalReason: 'NOT_CONNECTED' },
+    ]);
+
+    // A later connected press gives the refused one time to show up if it had been sent
+    await pressWorkflowButton(token, sendQuoteButtonId, recordId);
+
+    const runs = await waitForWorkflowRuns(pressWatcherWorkflowId);
+
+    expect(runs.map((run) => run.triggerProperties?.workflowButtonId)).toEqual([
+      sendQuoteButtonId,
+    ]);
+  });
+
+  it('starts a button once a listening workflow is activated, until the last one is deactivated', async () => {
+    const followUpButtonId = await createWorkflowButton(
+      { name: uniqueTestName('Follow up'), targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+    const followUpWorkflowId = await createButtonWorkflow(
+      {
+        name: uniqueTestName('Follow up workflow'),
+        workflowButtonId: followUpButtonId,
+        isActive: false,
+      },
+      cleanup,
+    );
+    const token = await signIn(TEST_USERS.firstMember);
+
+    expect(
+      (await pressWorkflowButton(token, followUpButtonId, opportunityId)).body,
+    ).toEqual({ outcome: 'REFUSED', reason: 'NOT_CONNECTED' });
+
+    await activateWorkflow(followUpWorkflowId);
+
+    expect(
+      (await pressWorkflowButton(token, followUpButtonId, opportunityId)).body,
+    ).toEqual({ outcome: 'STARTED' });
+    expect(await waitForWorkflowRuns(followUpWorkflowId)).toHaveLength(1);
+
+    await deactivateWorkflow(followUpWorkflowId);
+
+    expect(
+      (await pressWorkflowButton(token, followUpButtonId, opportunityId)).body,
+    ).toEqual({ outcome: 'REFUSED', reason: 'NOT_CONNECTED' });
   });
 });

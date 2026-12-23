@@ -102,6 +102,9 @@ const RunWorkflow = () => {
     NO_PERMISSION: t(
       "You don't have access to workflow buttons. Ask an admin.",
     ),
+    NOT_CONNECTED: t(
+      'This workflow button is not set up yet. Ask a workflow manager.',
+    ),
   };
 
   const loadWorkflowButtons = useCallback(async () => {
