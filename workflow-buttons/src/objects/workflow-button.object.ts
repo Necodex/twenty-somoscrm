@@ -4,11 +4,13 @@ import {
   BUTTON_PRESS_OBJECT_UNIVERSAL_IDENTIFIER,
   BUTTON_PRESS_WORKFLOW_BUTTON_FIELD_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_BUTTON_PRESSES_FIELD_UNIVERSAL_IDENTIFIER,
+  WORKFLOW_BUTTON_CONNECTION_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_DESCRIPTION_FIELD_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_OBJECT_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_TARGET_OBJECT_FIELD_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
+import { WORKFLOW_BUTTON_CONNECTION_STATUSES } from 'src/constants/workflow-button-connection-statuses';
 import { WORKFLOW_BUTTON_TARGET_OBJECTS } from 'src/constants/workflow-button-target-objects';
 
 export default defineObject({
@@ -56,6 +58,26 @@ export default defineObject({
       description: 'Inactive buttons are hidden from Button users',
       icon: 'IconCheck',
       defaultValue: true,
+    },
+    {
+      universalIdentifier:
+        WORKFLOW_BUTTON_CONNECTION_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
+      name: 'connectionStatus',
+      type: FieldType.SELECT,
+      label: 'Connection',
+      description:
+        'Whether an active workflow listens to this button. Only connected buttons are offered to Button users. Updated whenever Button users open the list.',
+      icon: 'IconPlug',
+      isUIEditable: false,
+      defaultValue: "'NOT_CONNECTED'",
+      options: WORKFLOW_BUTTON_CONNECTION_STATUSES.map(
+        ({ value, label, color }, position) => ({
+          value,
+          label,
+          color,
+          position,
+        }),
+      ),
     },
     {
       universalIdentifier:

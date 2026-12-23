@@ -13,6 +13,8 @@ type ButtonWorkflowInput = {
   name: string;
   workflowButtonId: string;
   creator?: TestUserEmail;
+  isActive?: boolean;
+  isPrivate?: boolean;
 };
 
 export type WorkflowRun = {
@@ -78,23 +80,11 @@ export const deleteWorkflow = (
     { input: { coreWorkflowIds: [workflowId] } },
   );
 
-// Created through the API with a person's token, like a workflow built in the UI,
-// so its runs act as that person
-export const createButtonWorkflow = async (
-  { name, workflowButtonId, creator = TEST_USERS.admin }: ButtonWorkflowInput,
-  cleanup: Cleanup,
+// A workflow built through the API has a single version
+const findOnlyVersionId = async (
+  workflowId: string,
+  creator: TestUserEmail,
 ) => {
-  const { createCoreWorkflow } = await requestAs<{
-    createCoreWorkflow: { id: string };
-  }>(
-    creator,
-    `mutation ($input: CreateCoreWorkflowInput!) { createCoreWorkflow(input: $input) { id } }`,
-    { input: { name } },
-  );
-  const workflowId = createCoreWorkflow.id;
-
-  cleanup.add(() => deleteWorkflow(workflowId, creator));
-
   const { coreWorkflowVersionsByCoreWorkflowId } = await requestAs<{
     coreWorkflowVersionsByCoreWorkflowId: { id: string }[];
   }>(
@@ -102,7 +92,60 @@ export const createButtonWorkflow = async (
     `query ($id: UUID!) { coreWorkflowVersionsByCoreWorkflowId(coreWorkflowId: $id) { id } }`,
     { id: workflowId },
   );
-  const versionId = coreWorkflowVersionsByCoreWorkflowId[0].id;
+
+  return coreWorkflowVersionsByCoreWorkflowId[0].id;
+};
+
+const setWorkflowActive = async (
+  workflowId: string,
+  isActive: boolean,
+  creator: TestUserEmail,
+) => {
+  const mutation = isActive
+    ? 'activateCoreWorkflowVersion'
+    : 'deactivateCoreWorkflowVersion';
+
+  await requestAs(
+    creator,
+    `mutation ($id: UUID!) { ${mutation}(coreWorkflowVersionId: $id) }`,
+    { id: await findOnlyVersionId(workflowId, creator) },
+  );
+};
+
+export const activateWorkflow = (
+  workflowId: string,
+  creator: TestUserEmail = TEST_USERS.admin,
+) => setWorkflowActive(workflowId, true, creator);
+
+export const deactivateWorkflow = (
+  workflowId: string,
+  creator: TestUserEmail = TEST_USERS.admin,
+) => setWorkflowActive(workflowId, false, creator);
+
+// Created through the API with a person's token, like a workflow built in the UI,
+// so its runs act as that person
+export const createButtonWorkflow = async (
+  {
+    name,
+    workflowButtonId,
+    creator = TEST_USERS.admin,
+    isActive = true,
+    isPrivate = false,
+  }: ButtonWorkflowInput,
+  cleanup: Cleanup,
+) => {
+  const { createCoreWorkflow } = await requestAs<{
+    createCoreWorkflow: { id: string };
+  }>(
+    creator,
+    `mutation ($input: CreateCoreWorkflowInput!) { createCoreWorkflow(input: $input) { id } }`,
+    { input: { name, isPrivate } },
+  );
+  const workflowId = createCoreWorkflow.id;
+
+  cleanup.add(() => deleteWorkflow(workflowId, creator));
+
+  const versionId = await findOnlyVersionId(workflowId, creator);
 
   await requestAs(
     creator,
@@ -130,11 +173,9 @@ export const createButtonWorkflow = async (
       },
     },
   );
-  await requestAs(
-    creator,
-    `mutation ($id: UUID!) { activateCoreWorkflowVersion(coreWorkflowVersionId: $id) }`,
-    { id: versionId },
-  );
+  if (isActive) {
+    await activateWorkflow(workflowId, creator);
+  }
 
   return workflowId;
 };

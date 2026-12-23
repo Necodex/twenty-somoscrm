@@ -40,3 +40,17 @@ export const createWorkflowButton = async (
 
   return createWorkflowButton.id;
 };
+
+// What a Workflow manager sees on the Workflow button record
+export const findConnectionStatus = async (workflowButtonId: string) => {
+  const { workflowButton } = await requestGraphql<{
+    workflowButton: { connectionStatus: string };
+  }>({
+    endpoint: 'graphql',
+    token: getApiKey(),
+    query: `query ($id: UUID!) { workflowButton(filter: { id: { eq: $id } }) { connectionStatus } }`,
+    variables: { id: workflowButtonId },
+  });
+
+  return workflowButton.connectionStatus;
+};

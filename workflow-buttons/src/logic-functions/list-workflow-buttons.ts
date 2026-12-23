@@ -11,6 +11,8 @@ import {
   buildNoPersonResponse,
   isCalledByPerson,
 } from 'src/logic-functions/utils/refuse-callers-without-person';
+import { fetchConnectedWorkflowButtonIds } from 'src/logic-functions/utils/connected-workflow-buttons';
+import { refreshConnectionStatuses } from 'src/logic-functions/utils/refresh-connection-statuses';
 import { requestGraphqlAsApplication } from 'src/logic-functions/utils/request-graphql';
 import {
   type ListedWorkflowButton,
@@ -19,19 +21,33 @@ import {
 
 type ListWorkflowButtonsBody = { objectNameSingular?: string };
 
-const fetchActiveWorkflowButtons = async (targetObject: string) => {
+const fetchOfferedWorkflowButtons = async (
+  targetObject: string,
+  connectedWorkflowButtonIds: Set<string>,
+) => {
+  if (connectedWorkflowButtonIds.size === 0) {
+    return [];
+  }
+
   const { workflowButtons } = await requestGraphqlAsApplication<{
     workflowButtons: { edges: { node: ListedWorkflowButton }[] };
   }>({
     endpoint: 'graphql',
-    query: `query ($targetObject: [WorkflowButtonTargetObjectEnum]) {
+    query: `query ($targetObject: [WorkflowButtonTargetObjectEnum], $connectedIds: [UUID!]) {
       workflowButtons(
         first: 200
-        filter: { isActive: { eq: true }, targetObject: { in: $targetObject } }
+        filter: {
+          isActive: { eq: true }
+          targetObject: { in: $targetObject }
+          id: { in: $connectedIds }
+        }
         orderBy: [{ name: AscNullsLast }]
       ) { edges { node { id name description } } }
     }`,
-    variables: { targetObject: [targetObject] },
+    variables: {
+      targetObject: [targetObject],
+      connectedIds: [...connectedWorkflowButtonIds],
+    },
   });
 
   return workflowButtons.edges.map(({ node }) => node);
@@ -49,6 +65,10 @@ const handler = async (
     return { answer: 'NO_ACCESS' } satisfies ListWorkflowButtonsAnswer;
   }
 
+  const connectedWorkflowButtonIds = await fetchConnectedWorkflowButtonIds();
+
+  await refreshConnectionStatuses(connectedWorkflowButtonIds);
+
   const targetObject = WORKFLOW_BUTTON_TARGET_OBJECTS.find(
     ({ objectNameSingular }) =>
       objectNameSingular === event.body?.objectNameSingular,
@@ -58,7 +78,10 @@ const handler = async (
     return { answer: 'NONE' } satisfies ListWorkflowButtonsAnswer;
   }
 
-  const workflowButtons = await fetchActiveWorkflowButtons(targetObject.value);
+  const workflowButtons = await fetchOfferedWorkflowButtons(
+    targetObject.value,
+    connectedWorkflowButtonIds,
+  );
 
   return (
     workflowButtons.length > 0

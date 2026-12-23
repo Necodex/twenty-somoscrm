@@ -6,7 +6,15 @@ import { assignRole, createTestRole } from 'src/__tests__/utils/roles';
 import { callRoute } from 'src/__tests__/utils/routes';
 import { signIn, TEST_USERS } from 'src/__tests__/utils/test-users';
 import { uniqueTestName } from 'src/__tests__/utils/unique-test-name';
-import { createWorkflowButton } from 'src/__tests__/utils/workflow-buttons';
+import {
+  createWorkflowButton,
+  findConnectionStatus,
+} from 'src/__tests__/utils/workflow-buttons';
+import {
+  activateWorkflow,
+  createButtonWorkflow,
+  deactivateWorkflow,
+} from 'src/__tests__/utils/workflows';
 import { USE_WORKFLOW_BUTTONS_PERMISSION_FLAG_KEY } from 'src/constants/use-workflow-buttons-permission-flag-key';
 
 type ListedWorkflowButton = {
@@ -32,6 +40,18 @@ let sendQuoteId: string;
 let markAsWonId: string;
 let archivedId: string;
 let personButtonId: string;
+let notConnectedId: string;
+
+const connectWorkflow = (workflowButtonId: string, name: string) =>
+  createButtonWorkflow(
+    { name: uniqueTestName(`${name} workflow`), workflowButtonId },
+    cleanup,
+  );
+
+const listedIdsOf = (answer: ListAnswer) =>
+  answer.answer === 'BUTTONS'
+    ? answer.workflowButtons.map((workflowButton) => workflowButton.id)
+    : [];
 
 beforeAll(async () => {
   const buttonUserRoleId = await createTestRole(
@@ -52,10 +72,12 @@ beforeAll(async () => {
     },
     cleanup,
   );
+  await connectWorkflow(sendQuoteId, 'Send quote');
   markAsWonId = await createWorkflowButton(
     { name: uniqueTestName('Mark as won'), targetObject: 'OPPORTUNITY' },
     cleanup,
   );
+  await connectWorkflow(markAsWonId, 'Mark as won');
   archivedId = await createWorkflowButton(
     {
       name: uniqueTestName('Archived'),
@@ -64,8 +86,14 @@ beforeAll(async () => {
     },
     cleanup,
   );
+  await connectWorkflow(archivedId, 'Archived');
   personButtonId = await createWorkflowButton(
     { name: uniqueTestName('Welcome'), targetObject: 'PERSON' },
+    cleanup,
+  );
+  await connectWorkflow(personButtonId, 'Welcome');
+  notConnectedId = await createWorkflowButton(
+    { name: uniqueTestName('Unfinished'), targetObject: 'OPPORTUNITY' },
     cleanup,
   );
   await createWorkflowButton(
@@ -85,10 +113,7 @@ afterAll(async () => {
 const expectOnlyActiveOpportunityButtons = (answer: ListAnswer) => {
   expect(answer.answer).toBe('BUTTONS');
 
-  const listedIds =
-    answer.answer === 'BUTTONS'
-      ? answer.workflowButtons.map((workflowButton) => workflowButton.id)
-      : [];
+  const listedIds = listedIdsOf(answer);
 
   expect(listedIds).toEqual(expect.arrayContaining([sendQuoteId, markAsWonId]));
   expect(listedIds).not.toContain(archivedId);
@@ -149,6 +174,51 @@ describe('List Workflow buttons', () => {
     );
 
     expect(body).toEqual({ answer: 'NONE' });
+  });
+
+  it('leaves out a button no active workflow listens to and marks it not connected', async () => {
+    const { body } = await listWorkflowButtons(
+      await signIn(TEST_USERS.firstMember),
+      'opportunity',
+    );
+
+    expect(listedIdsOf(body)).not.toContain(notConnectedId);
+    expect(await findConnectionStatus(notConnectedId)).toBe('NOT_CONNECTED');
+    expect(await findConnectionStatus(sendQuoteId)).toBe('CONNECTED');
+  });
+
+  it('offers a button once a listening workflow is activated, until the last one is deactivated', async () => {
+    const token = await signIn(TEST_USERS.firstMember);
+    const followUpId = await createWorkflowButton(
+      { name: uniqueTestName('Follow up'), targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+    const followUpWorkflowId = await createButtonWorkflow(
+      {
+        name: uniqueTestName('Follow up workflow'),
+        workflowButtonId: followUpId,
+        isActive: false,
+      },
+      cleanup,
+    );
+
+    expect(
+      listedIdsOf((await listWorkflowButtons(token, 'opportunity')).body),
+    ).not.toContain(followUpId);
+
+    await activateWorkflow(followUpWorkflowId);
+
+    expect(
+      listedIdsOf((await listWorkflowButtons(token, 'opportunity')).body),
+    ).toContain(followUpId);
+    expect(await findConnectionStatus(followUpId)).toBe('CONNECTED');
+
+    await deactivateWorkflow(followUpWorkflowId);
+
+    expect(
+      listedIdsOf((await listWorkflowButtons(token, 'opportunity')).body),
+    ).not.toContain(followUpId);
+    expect(await findConnectionStatus(followUpId)).toBe('NOT_CONNECTED');
   });
 
   it('refuses calls made with an API key', async () => {
