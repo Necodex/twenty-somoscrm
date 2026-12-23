@@ -1,0 +1,205 @@
+import { randomUUID } from 'crypto';
+
+import { type Cleanup } from 'src/__tests__/utils/cleanup';
+import { requestGraphql } from 'src/__tests__/utils/graphql';
+import {
+  signIn,
+  TEST_USERS,
+  type TestUserEmail,
+} from 'src/__tests__/utils/test-users';
+import { WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
+
+type ButtonWorkflowInput = {
+  name: string;
+  workflowButtonId: string;
+  creator?: TestUserEmail;
+};
+
+export type WorkflowRun = {
+  id: string;
+  status: string;
+  triggerProperties: Record<string, unknown> | undefined;
+};
+
+const TERMINAL_RUN_STATUSES = ['COMPLETED', 'FAILED', 'STOPPED'];
+
+const requestAs = async <TData>(
+  email: TestUserEmail,
+  query: string,
+  variables?: Record<string, unknown>,
+) =>
+  requestGraphql<TData>({
+    endpoint: 'graphql',
+    token: await signIn(email),
+    query,
+    variables,
+  });
+
+// The trigger a Workflow manager builds in the visual editor to listen to one button
+const buildButtonPressedTrigger = (workflowButtonId: string) => {
+  const stepFilterGroupId = randomUUID();
+
+  return {
+    name: 'Workflow button pressed',
+    type: 'APP_EVENT',
+    position: { x: 0, y: 0 },
+    nextStepIds: [],
+    settings: {
+      eventUniversalIdentifier:
+        WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER,
+      outputSchema: {},
+      filter: {
+        stepFilterGroups: [{ id: stepFilterGroupId, logicalOperator: 'AND' }],
+        stepFilters: [
+          {
+            id: randomUUID(),
+            type: 'string',
+            stepOutputKey: '{{trigger.properties.workflowButtonId}}',
+            operand: 'IS',
+            value: workflowButtonId,
+            stepFilterGroupId,
+            positionInStepFilterGroup: 0,
+          },
+        ],
+      },
+    },
+  };
+};
+
+export const deleteWorkflow = (
+  workflowId: string,
+  creator: TestUserEmail = TEST_USERS.admin,
+) =>
+  requestAs(
+    creator,
+    `mutation ($input: DeleteCoreWorkflowsInput!) { deleteCoreWorkflows(input: $input) { id } }`,
+    { input: { coreWorkflowIds: [workflowId] } },
+  );
+
+// Created through the API with a person's token, like a workflow built in the UI,
+// so its runs act as that person
+export const createButtonWorkflow = async (
+  { name, workflowButtonId, creator = TEST_USERS.admin }: ButtonWorkflowInput,
+  cleanup: Cleanup,
+) => {
+  const { createCoreWorkflow } = await requestAs<{
+    createCoreWorkflow: { id: string };
+  }>(
+    creator,
+    `mutation ($input: CreateCoreWorkflowInput!) { createCoreWorkflow(input: $input) { id } }`,
+    { input: { name } },
+  );
+  const workflowId = createCoreWorkflow.id;
+
+  cleanup.add(() => deleteWorkflow(workflowId, creator));
+
+  const { coreWorkflowVersionsByCoreWorkflowId } = await requestAs<{
+    coreWorkflowVersionsByCoreWorkflowId: { id: string }[];
+  }>(
+    creator,
+    `query ($id: UUID!) { coreWorkflowVersionsByCoreWorkflowId(coreWorkflowId: $id) { id } }`,
+    { id: workflowId },
+  );
+  const versionId = coreWorkflowVersionsByCoreWorkflowId[0].id;
+
+  await requestAs(
+    creator,
+    `mutation ($input: UpdateCoreWorkflowVersionTriggerInput!) {
+      updateCoreWorkflowVersionTrigger(input: $input) { trigger }
+    }`,
+    {
+      input: {
+        coreWorkflowVersionId: versionId,
+        trigger: buildButtonPressedTrigger(workflowButtonId),
+      },
+    },
+  );
+  await requestAs(
+    creator,
+    `mutation ($input: CreateCoreWorkflowVersionStepInput!) {
+      createCoreWorkflowVersionStep(input: $input) { stepsDiff }
+    }`,
+    {
+      input: {
+        coreWorkflowVersionId: versionId,
+        stepType: 'FIND_RECORDS',
+        parentStepId: 'trigger',
+        position: { x: 200, y: 0 },
+      },
+    },
+  );
+  await requestAs(
+    creator,
+    `mutation ($id: UUID!) { activateCoreWorkflowVersion(coreWorkflowVersionId: $id) }`,
+    { id: versionId },
+  );
+
+  return workflowId;
+};
+
+export const findWorkflowRuns = async (
+  workflowId: string,
+): Promise<WorkflowRun[]> => {
+  const { workflowRuns } = await requestAs<{
+    workflowRuns: {
+      edges: {
+        node: {
+          id: string;
+          status: string;
+          state: {
+            stepInfos?: {
+              trigger?: { result?: { properties?: Record<string, unknown> } };
+            };
+          } | null;
+        };
+      }[];
+    };
+  }>(
+    TEST_USERS.admin,
+    `query ($workflowId: UUID!) {
+      workflowRuns(filter: { coreWorkflowId: { eq: $workflowId } }) {
+        edges { node { id status state } }
+      }
+    }`,
+    { workflowId },
+  );
+
+  return workflowRuns.edges.map(({ node }) => ({
+    id: node.id,
+    status: node.status,
+    triggerProperties: node.state?.stepInfos?.trigger?.result?.properties,
+  }));
+};
+
+const sleep = (milliseconds: number) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+// Resolves once the workflow has at least `count` finished runs
+export const waitForWorkflowRuns = async (
+  workflowId: string,
+  {
+    count = 1,
+    timeoutMs = 60_000,
+  }: { count?: number; timeoutMs?: number } = {},
+) => {
+  const deadline = Date.now() + timeoutMs;
+  let runs: WorkflowRun[] = [];
+
+  while (Date.now() < deadline) {
+    runs = await findWorkflowRuns(workflowId);
+
+    const finishedRuns = runs.filter(({ status }) =>
+      TERMINAL_RUN_STATUSES.includes(status),
+    );
+
+    if (finishedRuns.length >= count && finishedRuns.length === runs.length) {
+      return runs;
+    }
+
+    await sleep(1_000);
+  }
+
+  throw new Error(
+    `Workflow ${workflowId} had ${runs.length} run(s) after ${timeoutMs} ms, expected ${count} finished: ${JSON.stringify(runs)}`,
+  );
+};
