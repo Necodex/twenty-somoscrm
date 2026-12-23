@@ -1,0 +1,58 @@
+import { defineObject, FieldType } from 'twenty-sdk/define';
+
+import {
+  WORKFLOW_BUTTON_DESCRIPTION_FIELD_UNIVERSAL_IDENTIFIER,
+  WORKFLOW_BUTTON_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
+  WORKFLOW_BUTTON_OBJECT_UNIVERSAL_IDENTIFIER,
+  WORKFLOW_BUTTON_TARGET_OBJECT_FIELD_UNIVERSAL_IDENTIFIER,
+} from 'src/constants/universal-identifiers';
+import { WORKFLOW_BUTTON_TARGET_OBJECTS } from 'src/constants/workflow-button-target-objects';
+
+export default defineObject({
+  universalIdentifier: WORKFLOW_BUTTON_OBJECT_UNIVERSAL_IDENTIFIER,
+  nameSingular: 'workflowButton',
+  namePlural: 'workflowButtons',
+  labelSingular: 'Workflow button',
+  labelPlural: 'Workflow buttons',
+  description:
+    "Lets Button users start the workflows connected to it. Those workflows run with their creator's permissions, so whoever connects one vouches for what it does for every Button user.",
+  icon: 'IconSettingsAutomation',
+  fields: [
+    {
+      universalIdentifier: WORKFLOW_BUTTON_DESCRIPTION_FIELD_UNIVERSAL_IDENTIFIER,
+      name: 'description',
+      type: FieldType.TEXT,
+      label: 'Description',
+      description: 'Shown to Button users under the name',
+      icon: 'IconAlignLeft',
+      isNullable: true,
+    },
+    {
+      universalIdentifier:
+        WORKFLOW_BUTTON_TARGET_OBJECT_FIELD_UNIVERSAL_IDENTIFIER,
+      name: 'targetObject',
+      type: FieldType.SELECT,
+      label: 'Object',
+      description: 'Records this button appears on',
+      icon: 'IconBox',
+      defaultValue: "'PERSON'",
+      options: WORKFLOW_BUTTON_TARGET_OBJECTS.map(
+        ({ value, label, color }, position) => ({
+          value,
+          label,
+          color,
+          position,
+        }),
+      ),
+    },
+    {
+      universalIdentifier: WORKFLOW_BUTTON_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
+      name: 'isActive',
+      type: FieldType.BOOLEAN,
+      label: 'Active',
+      description: 'Inactive buttons are hidden from Button users',
+      icon: 'IconCheck',
+      defaultValue: true,
+    },
+  ],
+});
