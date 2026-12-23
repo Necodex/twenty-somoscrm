@@ -6,7 +6,9 @@ export class GraphqlRequestError extends Error {
   constructor(errors: GraphqlError[]) {
     super(
       errors
-        .map((error) => `${error.extensions?.code ?? 'ERROR'}: ${error.message}`)
+        .map(
+          (error) => `${error.extensions?.code ?? 'ERROR'}: ${error.message}`,
+        )
         .join('; '),
     );
     this.codes = errors.map((error) => error.extensions?.code ?? 'ERROR');

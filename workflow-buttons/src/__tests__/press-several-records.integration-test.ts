@@ -97,9 +97,9 @@ describe('Press a Workflow button on several records', () => {
         count: opportunityIds.length,
       });
 
-      expect(
-        runs.map((run) => run.triggerProperties?.recordId).sort(),
-      ).toEqual([...opportunityIds].sort());
+      expect(runs.map((run) => run.triggerProperties?.recordId).sort()).toEqual(
+        [...opportunityIds].sort(),
+      );
     }
 
     const buttonPresses = await findButtonPresses({
