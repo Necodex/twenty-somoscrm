@@ -1,8 +1,8 @@
 import { getApiKey } from 'src/__tests__/utils/api-key';
 import { destroyButtonPresses } from 'src/__tests__/utils/button-presses';
 import { type Cleanup } from 'src/__tests__/utils/cleanup';
-import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { type WorkflowButtonTargetObject } from 'src/constants/workflow-button-target-objects';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 type WorkflowButtonInput = {
   name: string;

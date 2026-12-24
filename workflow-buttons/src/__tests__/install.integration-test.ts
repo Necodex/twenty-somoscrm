@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { signIn, TEST_USERS } from 'src/__tests__/utils/test-users';
 import { USE_WORKFLOW_BUTTONS_PERMISSION_FLAG_KEY } from 'src/constants/use-workflow-buttons-permission-flag-key';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 const requestMetadataAsAdmin = async <TData>(query: string) =>
   requestGraphql<TData>({

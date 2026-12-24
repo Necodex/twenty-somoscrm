@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getApiKey } from 'src/__tests__/utils/api-key';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
-import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { assignRole, createTestRole } from 'src/__tests__/utils/roles';
 import { callRoute } from 'src/__tests__/utils/routes';
 import { signIn, TEST_USERS } from 'src/__tests__/utils/test-users';
@@ -17,6 +16,7 @@ import {
   deactivateWorkflow,
 } from 'src/__tests__/utils/workflows';
 import { USE_WORKFLOW_BUTTONS_PERMISSION_FLAG_KEY } from 'src/constants/use-workflow-buttons-permission-flag-key';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 type ListedWorkflowButton = {
   id: string;

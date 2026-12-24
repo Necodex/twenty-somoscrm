@@ -1,11 +1,11 @@
 import { type Cleanup } from 'src/__tests__/utils/cleanup';
-import { requestGraphql } from 'src/__tests__/utils/graphql';
 import {
   findWorkspaceMemberIdOrThrow,
   signIn,
   TEST_USERS,
   type TestUserEmail,
 } from 'src/__tests__/utils/test-users';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 type TestRoleInput = {
   label: string;

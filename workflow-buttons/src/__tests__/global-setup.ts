@@ -1,6 +1,6 @@
-import { getApiKey } from 'src/__tests__/utils/api-key';
-import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { runTwenty } from 'src/__tests__/run-twenty';
+import { getApiKey } from 'src/__tests__/utils/api-key';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 const checkServerOrThrow = async (apiUrl: string) => {
   const response = await fetch(`${apiUrl}/healthz`).catch(() => {

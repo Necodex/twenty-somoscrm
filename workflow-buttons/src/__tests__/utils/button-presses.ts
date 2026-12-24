@@ -1,5 +1,5 @@
-import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { signIn, TEST_USERS } from 'src/__tests__/utils/test-users';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 export type SavedButtonPress = {
   id: string;

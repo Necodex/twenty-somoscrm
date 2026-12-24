@@ -6,7 +6,6 @@ import {
   findButtonPresses,
 } from 'src/__tests__/utils/button-presses';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
-import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { createTestRecord } from 'src/__tests__/utils/records';
 import {
   assignRole,
@@ -26,6 +25,7 @@ import {
 } from 'src/__tests__/utils/workflow-buttons';
 import { createButtonWorkflow } from 'src/__tests__/utils/workflows';
 import { USE_WORKFLOW_BUTTONS_PERMISSION_FLAG_KEY } from 'src/constants/use-workflow-buttons-permission-flag-key';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 const cleanup = createCleanup();
 

@@ -1,4 +1,4 @@
-import { requestGraphql } from 'src/__tests__/utils/graphql';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 // Users seeded in the `twenty local start --test` workspace; all share this password
 const SEEDED_PASSWORD = 'tim@apple.dev';

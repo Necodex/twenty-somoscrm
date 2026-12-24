@@ -1,6 +1,6 @@
 import { getApiKey } from 'src/__tests__/utils/api-key';
 import { type Cleanup } from 'src/__tests__/utils/cleanup';
-import { requestGraphql } from 'src/__tests__/utils/graphql';
+import { requestGraphql } from 'src/logic-functions/utils/request-graphql';
 
 const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
