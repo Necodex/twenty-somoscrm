@@ -5,7 +5,8 @@ A Twenty App that lets Button users start chosen workflows without the Workflows
 - A Workflow manager creates a **Workflow button** in the Twenty UI: a name, an optional description, the object it appears on (Person, Opportunity or Task) and whether it is active.
 - Admins give roles the **Use workflow buttons** permission. Roles with full settings access count as having it.
 - On any record page, or with records selected in a table, the pinned **Run workflow** command opens the side panel with the active, connected Workflow buttons for that object. A Button user picks one, confirms, and sees "<button> started" or why the press was refused.
-- A press on several records sends one event per record, so each listening workflow runs once per record. A press on more than 50 records is refused. So is a press naming any record the Button user cannot read: a button never reaches further than the person pressing it.
+- A press on several records sends one event per record, so each listening workflow runs once per record. A record named twice counts once. A press on more than 50 records is refused. So is a press naming any record the Button user cannot read: a button never reaches further than the person pressing it.
+- A request naming more than 500 record ids is not a press: the route rejects it with a 400 and saves nothing, so nobody can flood Button presses. Between 51 and 500 records the press is refused as over the cap and saved, one Button press per record.
 - Every press, started or refused, is saved as a **Button press**: the Workflow button, the record, who pressed, when, the outcome and the refusal reason. Only the app can create, edit or delete Button presses, whatever a person's role.
 
 ## Connecting a workflow to a Workflow button

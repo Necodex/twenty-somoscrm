@@ -6,6 +6,7 @@ import {
   type RoutePayload,
 } from 'twenty-sdk/logic-function';
 
+import { MAX_RECORD_IDS_PER_PRESS_REQUEST } from 'src/constants/max-record-ids-per-press-request';
 import { MAX_RECORDS_PER_PRESS } from 'src/constants/max-records-per-press';
 import {
   PRESS_WORKFLOW_BUTTON_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
@@ -74,8 +75,7 @@ const handler = async (
   if (request === undefined) {
     return new Response(
       {
-        error:
-          'Expected a Workflow button id and at least one record id, all uuids',
+        error: `Expected a Workflow button id and 1 to ${MAX_RECORD_IDS_PER_PRESS_REQUEST} record ids, all uuids`,
       },
       { status: 400, headers: { 'Content-Type': 'application/json' } },
     );

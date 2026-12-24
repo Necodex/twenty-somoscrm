@@ -195,4 +195,19 @@ describe('Press a Workflow button on several records', () => {
 
     expect(await waitForWorkflowRuns(overCapWorkflowId)).toHaveLength(1);
   });
+
+  it('rejects a press naming more than 500 records without saving anything', async () => {
+    const floodedButtonId = await createWorkflowButton(
+      { name: uniqueTestName('Flooded'), targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+    const recordIds = Array.from({ length: 501 }, () => crypto.randomUUID());
+
+    const { status } = await pressWorkflowButton(floodedButtonId, recordIds);
+
+    expect(status).toBe(400);
+    expect(
+      await findButtonPresses({ workflowButtonId: floodedButtonId }),
+    ).toEqual([]);
+  });
 });
