@@ -6,12 +6,10 @@ import {
 
 import { LIST_WORKFLOW_BUTTONS_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 import { WORKFLOW_BUTTON_TARGET_OBJECTS } from 'src/constants/workflow-button-target-objects';
+import { buildNoPersonResponse } from 'src/logic-functions/utils/build-no-person-response';
 import { callerHoldsUseWorkflowButtons } from 'src/logic-functions/utils/caller-holds-use-workflow-buttons';
-import {
-  buildNoPersonResponse,
-  isCalledByPerson,
-} from 'src/logic-functions/utils/refuse-callers-without-person';
-import { fetchConnectedWorkflowButtonIds } from 'src/logic-functions/utils/connected-workflow-buttons';
+import { fetchConnectedWorkflowButtonIds } from 'src/logic-functions/utils/fetch-connected-workflow-button-ids';
+import { isCalledByPerson } from 'src/logic-functions/utils/is-called-by-person';
 import { refreshConnectionStatuses } from 'src/logic-functions/utils/refresh-connection-statuses';
 import { requestGraphqlAsApplication } from 'src/logic-functions/utils/request-graphql';
 import {

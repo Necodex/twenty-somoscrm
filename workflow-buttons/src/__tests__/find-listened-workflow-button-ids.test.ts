@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findListenedWorkflowButtonIds } from 'src/logic-functions/utils/connected-workflow-buttons';
+import { findListenedWorkflowButtonIds } from 'src/logic-functions/utils/find-listened-workflow-button-ids';
 
 const SEND_QUOTE_BUTTON_ID = '5f0c2d9e-3a1b-4c7d-8e9f-0a1b2c3d4e5f';
 const MARK_AS_WON_BUTTON_ID = '7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d';

@@ -2,7 +2,6 @@ import { defineLogicFunction } from 'twenty-sdk/define';
 import {
   emitEvent,
   type LogicFunctionExecutionContext,
-  Response,
   type RoutePayload,
 } from 'twenty-sdk/logic-function';
 
@@ -12,21 +11,20 @@ import {
   PRESS_WORKFLOW_BUTTON_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
   WORKFLOW_BUTTON_PRESSED_EVENT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
+import { buildErrorResponse } from 'src/logic-functions/utils/build-error-response';
+import { buildNoPersonResponse } from 'src/logic-functions/utils/build-no-person-response';
 import { callerCanReadEveryRecord } from 'src/logic-functions/utils/caller-can-read-every-record';
 import { callerHoldsUseWorkflowButtons } from 'src/logic-functions/utils/caller-holds-use-workflow-buttons';
-import { fetchConnectedWorkflowButtonIds } from 'src/logic-functions/utils/connected-workflow-buttons';
+import { fetchConnectedWorkflowButtonIds } from 'src/logic-functions/utils/fetch-connected-workflow-button-ids';
 import {
   findWorkflowButton,
   type FoundWorkflowButton,
 } from 'src/logic-functions/utils/find-workflow-button';
+import { isCalledByPerson } from 'src/logic-functions/utils/is-called-by-person';
 import {
   parsePressWorkflowButtonBody,
   type PressWorkflowButtonRequest,
 } from 'src/logic-functions/utils/parse-press-workflow-button-body';
-import {
-  buildNoPersonResponse,
-  isCalledByPerson,
-} from 'src/logic-functions/utils/refuse-callers-without-person';
 import { saveButtonPresses } from 'src/logic-functions/utils/save-button-presses';
 import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-answer';
 
@@ -73,11 +71,9 @@ const handler = async (
   const request = parsePressWorkflowButtonBody(event.body);
 
   if (request === undefined) {
-    return new Response(
-      {
-        error: `Expected a Workflow button id and 1 to ${MAX_RECORD_IDS_PER_PRESS_REQUEST} record ids, all uuids`,
-      },
-      { status: 400, headers: { 'Content-Type': 'application/json' } },
+    return buildErrorResponse(
+      400,
+      `Expected a Workflow button id and 1 to ${MAX_RECORD_IDS_PER_PRESS_REQUEST} record ids, all uuids`,
     );
   }
 
