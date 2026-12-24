@@ -12,6 +12,7 @@ import {
 } from 'src/constants/universal-identifiers';
 import { WORKFLOW_BUTTON_CONNECTION_STATUSES } from 'src/constants/workflow-button-connection-statuses';
 import { WORKFLOW_BUTTON_TARGET_OBJECTS } from 'src/constants/workflow-button-target-objects';
+import { toSelectFieldOptions } from 'src/utils/to-select-field-options';
 
 export default defineObject({
   universalIdentifier: WORKFLOW_BUTTON_OBJECT_UNIVERSAL_IDENTIFIER,
@@ -41,14 +42,7 @@ export default defineObject({
       description: 'Records this button appears on',
       icon: 'IconBox',
       defaultValue: "'PERSON'",
-      options: WORKFLOW_BUTTON_TARGET_OBJECTS.map(
-        ({ value, label, color }, position) => ({
-          value,
-          label,
-          color,
-          position,
-        }),
-      ),
+      options: toSelectFieldOptions(WORKFLOW_BUTTON_TARGET_OBJECTS),
     },
     {
       universalIdentifier: WORKFLOW_BUTTON_IS_ACTIVE_FIELD_UNIVERSAL_IDENTIFIER,
@@ -70,14 +64,7 @@ export default defineObject({
       icon: 'IconPlug',
       isUIEditable: false,
       defaultValue: "'NOT_CONNECTED'",
-      options: WORKFLOW_BUTTON_CONNECTION_STATUSES.map(
-        ({ value, label, color }, position) => ({
-          value,
-          label,
-          color,
-          position,
-        }),
-      ),
+      options: toSelectFieldOptions(WORKFLOW_BUTTON_CONNECTION_STATUSES),
     },
     {
       universalIdentifier:

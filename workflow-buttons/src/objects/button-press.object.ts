@@ -22,6 +22,7 @@ import {
   WORKFLOW_BUTTON_OBJECT_UNIVERSAL_IDENTIFIER,
   WORKSPACE_MEMBER_BUTTON_PRESSES_FIELD_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
+import { toSelectFieldOptions } from 'src/utils/to-select-field-options';
 
 export default defineObject({
   universalIdentifier: BUTTON_PRESS_OBJECT_UNIVERSAL_IDENTIFIER,
@@ -101,14 +102,7 @@ export default defineObject({
       label: 'Outcome',
       icon: 'IconProgressCheck',
       defaultValue: "'REFUSED'",
-      options: BUTTON_PRESS_OUTCOMES.map(
-        ({ value, label, color }, position) => ({
-          value,
-          label,
-          color,
-          position,
-        }),
-      ),
+      options: toSelectFieldOptions(BUTTON_PRESS_OUTCOMES),
     },
     {
       universalIdentifier:
@@ -119,14 +113,7 @@ export default defineObject({
       description: 'Empty when the press started',
       icon: 'IconBan',
       isNullable: true,
-      options: BUTTON_PRESS_REFUSAL_REASONS.map(
-        ({ value, label, color }, position) => ({
-          value,
-          label,
-          color,
-          position,
-        }),
-      ),
+      options: toSelectFieldOptions(BUTTON_PRESS_REFUSAL_REASONS),
     },
   ],
 });
