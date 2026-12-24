@@ -1,10 +1,6 @@
 import { defineApplication } from 'twenty-sdk/define';
 
-import {
-  APP_DESCRIPTION,
-  APP_DISPLAY_NAME,
-  WORKSPACE_CUSTOM_APPLICATION_ROLE_UNIVERSAL_IDENTIFIER,
-} from 'src/constants/universal-identifiers';
+import { WORKSPACE_CUSTOM_APPLICATION_ROLE_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 
 const APPLICATION_ID_VARIABLE = 'WORKFLOW_BUTTONS_APPLICATION_ID';
 
@@ -23,8 +19,9 @@ const readApplicationUniversalIdentifierOrThrow = () => {
 
 export default defineApplication({
   universalIdentifier: readApplicationUniversalIdentifierOrThrow(),
-  displayName: APP_DISPLAY_NAME,
-  description: APP_DESCRIPTION,
+  displayName: 'Workflow buttons',
+  description:
+    'Lets Button users start chosen workflows without the Workflows permission',
   defaultRoleUniversalIdentifier:
     WORKSPACE_CUSTOM_APPLICATION_ROLE_UNIVERSAL_IDENTIFIER,
 });
