@@ -12,21 +12,21 @@ import { ListItem } from 'twenty-ui/primitives/navigation';
 import { Text } from 'twenty-ui/primitives/typography';
 import { useTheme } from 'twenty-ui/theme';
 
+import { type ButtonPressRefusalReason } from 'src/constants/button-press-outcomes';
 import { MAX_RECORDS_PER_PRESS } from 'src/constants/max-records-per-press';
 import { RUN_WORKFLOW_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 import {
   type ListedWorkflowButton,
   type ListWorkflowButtonsAnswer,
 } from 'src/types/list-workflow-buttons-answer';
-import {
-  type PressWorkflowButtonAnswer,
-  type PressWorkflowButtonRefusalReason,
-} from 'src/types/press-workflow-button-answer';
+import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-answer';
 
 type ListState =
   | { status: 'loading' }
   | { status: 'failed' }
   | { status: 'loaded'; answer: ListWorkflowButtonsAnswer };
+
+type PressResult = PressWorkflowButtonAnswer | { outcome: 'FAILED' };
 
 type PressState =
   | { step: 'list' }
@@ -35,7 +35,7 @@ type PressState =
   | {
       step: 'result';
       workflowButton: ListedWorkflowButton;
-      answer: PressWorkflowButtonAnswer | { outcome: 'FAILED' };
+      answer: PressResult;
     };
 
 type FetchedRecord = {
@@ -100,10 +100,12 @@ const RunWorkflow = () => {
   const [listState, setListState] = useState<ListState>({ status: 'loading' });
   const [pressState, setPressState] = useState<PressState>({ step: 'list' });
 
-  const refusalMessages: Record<PressWorkflowButtonRefusalReason, string> = {
-    NO_PERMISSION: t(
-      "You don't have access to workflow buttons. Ask an admin.",
-    ),
+  const noAccessMessage = t(
+    "You don't have access to workflow buttons. Ask an admin.",
+  );
+
+  const refusalMessages: Record<ButtonPressRefusalReason, string> = {
+    NO_PERMISSION: noAccessMessage,
     NOT_CONNECTED: t(
       'This workflow button is not set up yet. Ask a workflow manager.',
     ),
@@ -199,7 +201,7 @@ const RunWorkflow = () => {
 
   const renderResult = (
     workflowButton: ListedWorkflowButton,
-    answer: PressWorkflowButtonAnswer | { outcome: 'FAILED' },
+    answer: PressResult,
   ) => (
     <>
       {answer.outcome === 'STARTED' ? (
@@ -250,9 +252,7 @@ const RunWorkflow = () => {
 
     if (answer.answer === 'NO_ACCESS') {
       return (
-        <Text role="status">
-          {t("You don't have access to workflow buttons. Ask an admin.")}
-        </Text>
+<Text role="status">{noAccessMessage}</Text>
       );
     }
 
