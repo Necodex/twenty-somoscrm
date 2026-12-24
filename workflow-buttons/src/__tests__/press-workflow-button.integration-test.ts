@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getApiKey } from 'src/__tests__/utils/api-key';
-import { findButtonPresses } from 'src/__tests__/utils/button-presses';
+import {
+  destroyButtonPresses,
+  findButtonPresses,
+} from 'src/__tests__/utils/button-presses';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
 import { createTestRecord } from 'src/__tests__/utils/records';
 import { assignRole, createTestRole } from 'src/__tests__/utils/roles';
@@ -12,7 +15,10 @@ import {
   TEST_USERS,
 } from 'src/__tests__/utils/test-users';
 import { uniqueTestName } from 'src/__tests__/utils/unique-test-name';
-import { createWorkflowButton } from 'src/__tests__/utils/workflow-buttons';
+import {
+  createWorkflowButton,
+  destroyWorkflowButton,
+} from 'src/__tests__/utils/workflow-buttons';
 import {
   activateWorkflow,
   createButtonWorkflow,
@@ -334,6 +340,55 @@ describe('Press a Workflow button no active workflow listens to', () => {
 
     expect(runs.map((run) => run.triggerProperties?.workflowButtonId)).toEqual([
       sendQuoteButtonId,
+    ]);
+  });
+
+  it('refuses a press on a deleted button that a workflow still listens to as not connected', async () => {
+    const recordId = await createTestRecord(
+      {
+        objectNameSingular: 'opportunity',
+        data: { name: uniqueTestName('Deleted button deal') },
+      },
+      cleanup,
+    );
+
+    cleanup.add(() => destroyButtonPresses({ recordId }));
+
+    const deletedButtonId = await createWorkflowButton(
+      { name: uniqueTestName('Deleted'), targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+
+    await createButtonWorkflow(
+      {
+        name: uniqueTestName('Deleted button workflow'),
+        workflowButtonId: deletedButtonId,
+      },
+      cleanup,
+    );
+    await destroyWorkflowButton(deletedButtonId);
+
+    const { body } = await pressWorkflowButton(
+      await signIn(TEST_USERS.firstMember),
+      deletedButtonId,
+      recordId,
+    );
+
+    expect(body).toEqual({ outcome: 'REFUSED', reason: 'NOT_CONNECTED' });
+    expect(
+      (await findButtonPresses({ recordId })).map(
+        ({ workflowButtonId, outcome, refusalReason }) => ({
+          workflowButtonId,
+          outcome,
+          refusalReason,
+        }),
+      ),
+    ).toEqual([
+      {
+        workflowButtonId: null,
+        outcome: 'REFUSED',
+        refusalReason: 'NOT_CONNECTED',
+      },
     ]);
   });
 
