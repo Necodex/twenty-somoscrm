@@ -222,6 +222,25 @@ describe('List Workflow buttons', () => {
     expect(await findConnectionStatus(followUpId)).toBe('NOT_CONNECTED');
   });
 
+  it('updates connection statuses even when a person without Use workflow buttons opens the list', async () => {
+    const newlyConnectedId = await createWorkflowButton(
+      { name: uniqueTestName('Newly connected'), targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+
+    await connectWorkflow(newlyConnectedId, 'Newly connected');
+
+    expect(await findConnectionStatus(newlyConnectedId)).toBe('NOT_CONNECTED');
+
+    const { body } = await listWorkflowButtons(
+      await signIn(TEST_USERS.secondMember),
+      'opportunity',
+    );
+
+    expect(body).toEqual({ answer: 'NO_ACCESS' });
+    expect(await findConnectionStatus(newlyConnectedId)).toBe('CONNECTED');
+  });
+
   it('leaves Button users unable to read workflows themselves', async () => {
     await expect(
       requestGraphql({

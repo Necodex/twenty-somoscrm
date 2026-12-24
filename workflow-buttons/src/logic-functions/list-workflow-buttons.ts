@@ -61,13 +61,17 @@ const handler = async (
     return buildNoPersonResponse();
   }
 
-  if (!(await callerHoldsUseWorkflowButtons())) {
-    return { answer: 'NO_ACCESS' } satisfies ListWorkflowButtonsAnswer;
-  }
-
-  const connectedWorkflowButtonIds = await fetchConnectedWorkflowButtonIds();
+  const [holdsUseWorkflowButtons, connectedWorkflowButtonIds] =
+    await Promise.all([
+      callerHoldsUseWorkflowButtons(),
+      fetchConnectedWorkflowButtonIds(),
+    ]);
 
   await refreshConnectionStatuses(connectedWorkflowButtonIds);
+
+  if (!holdsUseWorkflowButtons) {
+    return { answer: 'NO_ACCESS' } satisfies ListWorkflowButtonsAnswer;
+  }
 
   const targetObject = WORKFLOW_BUTTON_TARGET_OBJECTS.find(
     ({ objectNameSingular }) =>
