@@ -11,7 +11,6 @@ type WorkflowButtonInput = {
   isActive?: boolean;
 };
 
-// Does nothing when the button is already gone
 export const destroyWorkflowButton = (workflowButtonId: string) =>
   requestGraphql({
     endpoint: 'graphql',
@@ -41,7 +40,6 @@ export const createWorkflowButton = async (
   return createWorkflowButton.id;
 };
 
-// What a Workflow manager sees on the Workflow button record
 export const findConnectionStatus = async (workflowButtonId: string) => {
   const { workflowButton } = await requestGraphql<{
     workflowButton: { connectionStatus: string };

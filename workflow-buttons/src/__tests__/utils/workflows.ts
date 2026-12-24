@@ -89,7 +89,6 @@ export const deleteWorkflow = (
     { input: { coreWorkflowIds: [workflowId] } },
   );
 
-// A workflow built through the API has a single version
 const findOnlyVersionId = async (
   workflowId: string,
   creator: TestUserEmail,
@@ -249,7 +248,6 @@ export const findWorkflowRuns = async (
 const sleep = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-// Resolves once the workflow has at least `count` finished runs
 export const waitForWorkflowRuns = async (
   workflowId: string,
   {

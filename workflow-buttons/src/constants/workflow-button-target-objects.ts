@@ -1,4 +1,3 @@
-// Offering another object means adding it here and redeploying
 export const WORKFLOW_BUTTON_TARGET_OBJECTS = [
   {
     value: 'PERSON',

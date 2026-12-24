@@ -2,7 +2,6 @@ export const APP_DISPLAY_NAME = 'Workflow buttons';
 export const APP_DESCRIPTION =
   'Lets Button users start chosen workflows without the Workflows permission';
 
-// Built-in role of every workspace's Custom application
 export const WORKSPACE_CUSTOM_APPLICATION_ROLE_UNIVERSAL_IDENTIFIER =
   'b5b505e2-8834-457f-a301-f1f4694fe365';
 

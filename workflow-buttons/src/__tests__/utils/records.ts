@@ -5,7 +5,6 @@ import { requestGraphql } from 'src/__tests__/utils/graphql';
 const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
-// Created with the API key and destroyed on cleanup
 export const createTestRecord = async (
   {
     objectNameSingular,

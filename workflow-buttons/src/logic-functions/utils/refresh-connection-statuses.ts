@@ -22,7 +22,6 @@ const storedStatusOtherThan = (
   ],
 });
 
-// Writes only the buttons whose stored status is stale
 export const refreshConnectionStatuses = async (
   connectedWorkflowButtonIds: Set<string>,
 ) => {
