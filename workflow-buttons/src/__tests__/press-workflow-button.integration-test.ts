@@ -285,6 +285,58 @@ describe('Press a Workflow button no active workflow listens to', () => {
     ]);
   });
 
+  it('refuses a press on an inactive button as not connected, even with a listening workflow, and sends no event', async () => {
+    const recordId = await createTestRecord(
+      {
+        objectNameSingular: 'opportunity',
+        data: { name: uniqueTestName('Inactive button deal') },
+      },
+      cleanup,
+    );
+    const pressWatcherWorkflowId = await createRecordWatchingWorkflow(
+      { name: uniqueTestName('Inactive press watcher workflow'), recordId },
+      cleanup,
+    );
+    const inactiveButtonId = await createWorkflowButton(
+      {
+        name: uniqueTestName('Retired'),
+        targetObject: 'OPPORTUNITY',
+        isActive: false,
+      },
+      cleanup,
+    );
+
+    await createButtonWorkflow(
+      {
+        name: uniqueTestName('Retired workflow'),
+        workflowButtonId: inactiveButtonId,
+      },
+      cleanup,
+    );
+
+    const token = await signIn(TEST_USERS.firstMember);
+    const { body } = await pressWorkflowButton(
+      token,
+      inactiveButtonId,
+      recordId,
+    );
+
+    expect(body).toEqual({ outcome: 'REFUSED', reason: 'NOT_CONNECTED' });
+    expect(
+      (await findButtonPresses({ workflowButtonId: inactiveButtonId })).map(
+        ({ outcome, refusalReason }) => ({ outcome, refusalReason }),
+      ),
+    ).toEqual([{ outcome: 'REFUSED', refusalReason: 'NOT_CONNECTED' }]);
+
+    await pressWorkflowButton(token, sendQuoteButtonId, recordId);
+
+    const runs = await waitForWorkflowRuns(pressWatcherWorkflowId);
+
+    expect(runs.map((run) => run.triggerProperties?.workflowButtonId)).toEqual([
+      sendQuoteButtonId,
+    ]);
+  });
+
   it('starts a button once a listening workflow is activated, until the last one is deactivated', async () => {
     const followUpButtonId = await createWorkflowButton(
       { name: uniqueTestName('Follow up'), targetObject: 'OPPORTUNITY' },

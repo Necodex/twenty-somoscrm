@@ -14,7 +14,10 @@ import {
 import { callerCanReadEveryRecord } from 'src/logic-functions/utils/caller-can-read-every-record';
 import { callerHoldsUseWorkflowButtons } from 'src/logic-functions/utils/caller-holds-use-workflow-buttons';
 import { fetchConnectedWorkflowButtonIds } from 'src/logic-functions/utils/connected-workflow-buttons';
-import { findWorkflowButton } from 'src/logic-functions/utils/find-workflow-button';
+import {
+  findWorkflowButton,
+  type FoundWorkflowButton,
+} from 'src/logic-functions/utils/find-workflow-button';
 import {
   parsePressWorkflowButtonBody,
   type PressWorkflowButtonRequest,
@@ -28,6 +31,7 @@ import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-
 
 const decidePress = async (
   request: PressWorkflowButtonRequest,
+  workflowButton: FoundWorkflowButton | undefined,
 ): Promise<PressWorkflowButtonAnswer> => {
   if (!(await callerHoldsUseWorkflowButtons())) {
     return { outcome: 'REFUSED', reason: 'NO_PERMISSION' };
@@ -38,16 +42,14 @@ const decidePress = async (
   }
 
   if (
-    !(await fetchConnectedWorkflowButtonIds()).has(request.workflowButtonId)
+    workflowButton === undefined ||
+    !workflowButton.isActive ||
+    !(await fetchConnectedWorkflowButtonIds()).has(workflowButton.id)
   ) {
     return { outcome: 'REFUSED', reason: 'NOT_CONNECTED' };
   }
 
-  const workflowButton = await findWorkflowButton(request.workflowButtonId);
-
-  // Without the button we cannot tell which object the records belong to
   if (
-    workflowButton === undefined ||
     !(await callerCanReadEveryRecord({
       targetObject: workflowButton.targetObject,
       recordIds: request.recordIds,
@@ -79,11 +81,17 @@ const handler = async (
     );
   }
 
-  const answer = await decidePress(request);
+  const workflowButton = await findWorkflowButton(request.workflowButtonId);
+  const answer = await decidePress(request, workflowButton);
   const presserWorkspaceMemberId = context.workspaceMemberId;
 
   // Saved before any event is sent, so no run starts without its Button press
-  await saveButtonPresses({ request, presserWorkspaceMemberId, answer });
+  await saveButtonPresses({
+    workflowButton,
+    recordIds: request.recordIds,
+    presserWorkspaceMemberId,
+    answer,
+  });
 
   if (answer.outcome === 'STARTED') {
     for (const recordId of request.recordIds) {

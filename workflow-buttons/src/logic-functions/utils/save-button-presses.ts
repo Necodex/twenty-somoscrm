@@ -1,22 +1,20 @@
-import { findWorkflowButton } from 'src/logic-functions/utils/find-workflow-button';
+import { type FoundWorkflowButton } from 'src/logic-functions/utils/find-workflow-button';
 import { requestGraphqlAsApplication } from 'src/logic-functions/utils/request-graphql';
-import { type PressWorkflowButtonRequest } from 'src/logic-functions/utils/parse-press-workflow-button-body';
 import { type PressWorkflowButtonAnswer } from 'src/types/press-workflow-button-answer';
 
-// Saves one Button press per record with the answer the presser got.
-// Written as the app: nobody else may create Button presses.
+// Written as the app: nobody else may create Button presses
 export const saveButtonPresses = async ({
-  request: { workflowButtonId, recordIds },
+  workflowButton,
+  recordIds,
   presserWorkspaceMemberId,
   answer,
 }: {
-  request: PressWorkflowButtonRequest;
+  // Undefined for a deleted or forged id, which a relation cannot point to
+  workflowButton: FoundWorkflowButton | undefined;
+  recordIds: string[];
   presserWorkspaceMemberId: string;
   answer: PressWorkflowButtonAnswer;
 }) => {
-  // The button may not exist (deleted, or a forged id), which a relation cannot point to
-  const workflowButton = await findWorkflowButton(workflowButtonId);
-
   await requestGraphqlAsApplication({
     endpoint: 'graphql',
     query: `mutation ($data: [ButtonPressCreateInput!]!) { createButtonPresses(data: $data) { id } }`,

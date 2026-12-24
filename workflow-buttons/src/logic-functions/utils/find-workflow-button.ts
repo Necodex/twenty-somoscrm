@@ -5,6 +5,7 @@ export type FoundWorkflowButton = {
   id: string;
   name: string | null;
   targetObject: WorkflowButtonTargetObject;
+  isActive: boolean;
 };
 
 export const findWorkflowButton = async (workflowButtonId: string) => {
@@ -13,7 +14,7 @@ export const findWorkflowButton = async (workflowButtonId: string) => {
   }>({
     endpoint: 'graphql',
     query: `query ($workflowButtonId: UUID!) {
-      workflowButtons(filter: { id: { eq: $workflowButtonId } }) { edges { node { id name targetObject } } }
+      workflowButtons(filter: { id: { eq: $workflowButtonId } }) { edges { node { id name targetObject isActive } } }
     }`,
     variables: { workflowButtonId },
   });
