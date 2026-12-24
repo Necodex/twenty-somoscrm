@@ -4,7 +4,7 @@ A Twenty App that lets Button users start chosen workflows without the Workflows
 
 - A Workflow manager creates a **Workflow button** in the Twenty UI: a name, an optional description, the object it appears on (Person, Opportunity or Task) and whether it is active.
 - Admins give roles the **Use workflow buttons** permission. Roles with full settings access count as having it.
-- On any record page, or with records selected in a table, the pinned **Run workflow** command opens the side panel with the active Workflow buttons for that object. A Button user picks one, confirms, and sees "<button> started" or why the press was refused.
+- On any record page, or with records selected in a table, the pinned **Run workflow** command opens the side panel with the active, connected Workflow buttons for that object. A Button user picks one, confirms, and sees "<button> started" or why the press was refused.
 - A press on several records sends one event per record, so each listening workflow runs once per record. A press on more than 50 records is refused. So is a press naming any record the Button user cannot read: a button never reaches further than the person pressing it.
 - Every press, started or refused, is saved as a **Button press**: the Workflow button, the record, who pressed, when, the outcome and the refusal reason. Only the app can create, edit or delete Button presses, whatever a person's role.
 
@@ -14,7 +14,11 @@ A Twenty App that lets Button users start chosen workflows without the Workflows
 2. In a visual-editor workflow, choose the **Workflow button pressed** trigger and add a filter: `workflowButtonId` is the id you copied.
 3. Activate the workflow.
 
-The trigger gives the workflow steps three values: `workflowButtonId`, `recordId` (the record the button was pressed on) and `presserWorkspaceMemberId` (who pressed it). Every active workflow listening to the same button runs on each press. Workflows marked private are not supported.
+A Workflow button is **connected** while at least one active workflow listens to it this way. Only connected buttons are offered to Button users, and a press on a button that is not connected is refused and saved with the reason "Not connected". Both checks read the workflows live, using the Custom application's role; Button users never get the Workflows permission. The button's **Connection** field shows "Connected" or "Not connected" so Workflow managers can spot unfinished setups. It is updated whenever a Button user opens the list of Workflow buttons, so it can lag behind until then.
+
+The trigger gives the workflow steps three values: `workflowButtonId`, `recordId` (the record the button was pressed on) and `presserWorkspaceMemberId` (who pressed it). Every active workflow listening to the same button runs on each press.
+
+**Private workflows are not supported as listeners.** The app cannot see workflows marked private, so a private workflow never makes a button connected: if only private workflows listen to a button, the button is not offered and presses are refused. A private workflow listening to a button that another, non-private workflow connects still runs on every press.
 
 **What "started" means.** The side panel says "started" once the app has sent the Workflow button pressed event. Twenty does not report whether a workflow run began, so a run that fails shows in the workflow's run history, not to the Button user.
 

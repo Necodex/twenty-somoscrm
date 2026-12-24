@@ -109,8 +109,8 @@ const fetchActiveTrigger = async (versionId: string) => {
     : null;
 };
 
-// Read live as the app: Button users cannot see workflows. Private workflows
-// stay hidden from the app, so they never connect a button.
+// Read live as the app, since Button users cannot see workflows.
+// Private workflows are hidden from the app, so they never connect a button.
 export const fetchConnectedWorkflowButtonIds = async () =>
   findListenedWorkflowButtonIds(
     await Promise.all(

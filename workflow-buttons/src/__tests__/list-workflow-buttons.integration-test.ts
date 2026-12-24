@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getApiKey } from 'src/__tests__/utils/api-key';
 import { createCleanup } from 'src/__tests__/utils/cleanup';
+import { requestGraphql } from 'src/__tests__/utils/graphql';
 import { assignRole, createTestRole } from 'src/__tests__/utils/roles';
 import { callRoute } from 'src/__tests__/utils/routes';
 import { signIn, TEST_USERS } from 'src/__tests__/utils/test-users';
@@ -219,6 +220,16 @@ describe('List Workflow buttons', () => {
       listedIdsOf((await listWorkflowButtons(token, 'opportunity')).body),
     ).not.toContain(followUpId);
     expect(await findConnectionStatus(followUpId)).toBe('NOT_CONNECTED');
+  });
+
+  it('leaves Button users unable to read workflows themselves', async () => {
+    await expect(
+      requestGraphql({
+        endpoint: 'graphql',
+        token: await signIn(TEST_USERS.firstMember),
+        query: '{ coreWorkflows(first: 1) { edges { node { id } } } }',
+      }),
+    ).rejects.toThrow(/FORBIDDEN/);
   });
 
   it('refuses calls made with an API key', async () => {
