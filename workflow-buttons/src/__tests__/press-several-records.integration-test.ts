@@ -116,6 +116,44 @@ describe('Press a Workflow button on several records', () => {
     expect(buttonPresses).toHaveLength(opportunityIds.length);
   });
 
+  it('sends one event and saves one press per distinct record when record ids repeat', async () => {
+    const repeatButtonId = await createWorkflowButton(
+      { name: uniqueTestName('Repeat'), targetObject: 'OPPORTUNITY' },
+      cleanup,
+    );
+    const repeatWorkflowId = await createButtonWorkflow(
+      {
+        name: uniqueTestName('Repeat workflow'),
+        workflowButtonId: repeatButtonId,
+      },
+      cleanup,
+    );
+    const [firstId, secondId, thirdId] = opportunityIds;
+
+    const { body } = await pressWorkflowButton(repeatButtonId, [
+      firstId,
+      firstId,
+      secondId,
+      firstId,
+    ]);
+
+    expect(body).toEqual({ outcome: 'STARTED' });
+    expect(
+      (await findButtonPresses({ workflowButtonId: repeatButtonId }))
+        .map(({ recordId }) => recordId)
+        .sort(),
+    ).toEqual([firstId, secondId].sort());
+
+    // A later press gives the repeated events time to show up if they had been sent
+    await pressWorkflowButton(repeatButtonId, [thirdId]);
+
+    const runs = await waitForWorkflowRuns(repeatWorkflowId, { count: 3 });
+
+    expect(runs.map((run) => run.triggerProperties?.recordId).sort()).toEqual(
+      [firstId, secondId, thirdId].sort(),
+    );
+  });
+
   it('refuses a press on more than 50 records before sending anything', async () => {
     const overCapButtonId = await createWorkflowButton(
       { name: uniqueTestName('Over cap'), targetObject: 'OPPORTUNITY' },

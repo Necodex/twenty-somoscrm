@@ -25,5 +25,5 @@ export const parsePressWorkflowButtonBody = (
     return undefined;
   }
 
-  return { workflowButtonId, recordIds };
+  return { workflowButtonId, recordIds: [...new Set(recordIds)] };
 };
